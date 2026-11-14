@@ -9,7 +9,11 @@
   /* no 300ms double-tap-zoom wait before a control responds on touch */
   button, select { touch-action:manipulation; }
   #ui { position:fixed; top:10px; left:10px; z-index:10; background:#151a22ee; padding:12px 14px;
-        border:1px solid #2a3340; border-radius:8px; width:230px; }
+        border:1px solid #2a3340; border-radius:8px; width:230px;
+        /* body is overflow:hidden, so without this the panel just runs off a short
+           screen with no way to reach the rest of it. dvh, not vh: vh is the LARGE
+           viewport on iOS, which puts the panel foot under the Safari toolbar. */
+        max-height:calc(100vh - 20px); max-height:calc(100dvh - 20px); overflow-y:auto; }
   #ui summary { font-size:14px; font-weight:600; cursor:pointer; margin:0 0 8px; user-select:none; }
   #ui details:not([open]) summary { margin:0; }   /* tight box when collapsed */
   #ui label { display:block; margin:7px 0 2px; color:#8a96a6; font-size:11px; }
@@ -573,10 +577,21 @@ $('help').addEventListener('click', e => { if (e.target === $('help')) $('help')
 
 // --- pointer tools: orbit (camera), pen (paint cells), glider (drop one) ------
 let tool = 'orbit';
+// OrbitControls binds touch separately from the mouse, so clearing mouseButtons.LEFT
+// is not enough: one finger would paint AND spin the torus at the same time. Reads the
+// live enableRotate rather than is2D, which is declared further down this file.
+function bindTouch() {
+  // pen: one finger paints, nothing else
+  controls.touches.ONE = (tool === 'pen') ? -1
+    // 3D view: one finger orbits. Flat view: it pans, as right-drag does on a mouse.
+    : controls.enableRotate ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
+}
+
 function setTool(t) {
   tool = t;
   controls.enabled = true;              // pan (right-drag) + zoom stay live in every mode
   controls.mouseButtons.LEFT = (t === 'pen') ? -1 : THREE.MOUSE.ROTATE;  // pen: left paints
+  bindTouch();
   document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
 }
 document.querySelectorAll('.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
@@ -657,6 +672,7 @@ function setView(twoD) {
   is2D = twoD;
   torus.visible = !twoD; plane.visible = twoD;
   controls.enableRotate = !twoD;                 // flat view: pan+zoom only
+  bindTouch();
   camera.position.copy(twoD ? new THREE.Vector3(0,0,6) : DEFAULT_CAM);
   controls.target.set(0,0,0); controls.update();
   $('view2d').textContent = twoD ? '◉ 3D view' : '▦ 2D view';

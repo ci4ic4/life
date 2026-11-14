@@ -9,7 +9,10 @@
   /* no 300ms double-tap-zoom wait before a control responds on touch */
   button, select { touch-action:manipulation; }
   #ui { position:fixed; top:10px; left:10px; z-index:10; background:#151a22ee; padding:12px 14px;
-        border:1px solid #2a3340; border-radius:8px; width:238px; max-height:calc(100vh - 40px); overflow-y:auto; }
+        border:1px solid #2a3340; border-radius:8px; width:238px; overflow-y:auto;
+        /* dvh, not vh: vh is the LARGE viewport on iOS, which puts the panel foot
+           under the Safari toolbar. */
+        max-height:calc(100vh - 40px); max-height:calc(100dvh - 40px); }
   #ui summary { font-size:14px; font-weight:600; cursor:pointer; margin:0 0 8px; user-select:none; }
   #ui details:not([open]) summary { margin:0; }
   #ui label { display:block; margin:7px 0 2px; color:#8a96a6; font-size:11px; }
