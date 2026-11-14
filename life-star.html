@@ -17,7 +17,11 @@
   .lede { margin:0 0 20px; color:var(--mute); max-width:74ch; }
 
   .stage { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
-  #crossSection, #hr { background:#0d0a06; border:1px solid var(--line); border-radius:8px; flex:none; }
+  /* The canvases are sized by their width/height attributes and drawn in that space.
+     max-width lets a narrow screen scale the bitmap down instead of scrolling sideways;
+     height:auto keeps each one's aspect ratio while it does. */
+  #crossSection, #hr { background:#0d0a06; border:1px solid var(--line); border-radius:8px;
+        flex:none; max-width:100%; height:auto; }
 
   #panel, #hrPanel { flex:1; min-width:260px; background:var(--card); border:1px solid var(--line);
            border-radius:9px; padding:14px 16px; }

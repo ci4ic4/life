@@ -44,6 +44,25 @@
   dialog#ref a { color:#7fb4ff; text-decoration:none; }
   dialog#ref a:hover { text-decoration:underline; }
   dialog#ref .note { color:#8a96a6; font-size:11px; }
+  /* Phones: the 230px side panel covers two thirds of a 390px screen, and its
+     29px buttons are well under the 44px touch target. Dock it to the bottom as
+     a sheet instead, so the simulation keeps the full width. */
+  @media (max-width: 520px) {
+    #ui { top:auto; bottom:0; left:0; right:0; width:auto;
+          border-width:1px 0 0; border-radius:12px 12px 0 0;
+          max-height:52vh; max-height:52dvh;
+          padding:10px 12px calc(10px + env(safe-area-inset-bottom)); }
+    /* stays reachable while the sheet's contents scroll under it */
+    #ui > details > summary { position:sticky; top:-10px; z-index:1;
+          background:#151a22; margin:0 -12px 8px; padding:6px 12px; font-size:15px; }
+    #ui > details:not([open]) > summary { margin-bottom:0; }
+    #ui button { min-height:40px; padding:8px 12px; font-size:13px; }
+    #ui select { min-height:40px; padding:8px; font-size:13px; }
+    #ui input[type=range] { height:32px; }   /* fatter grab area for the thumb */
+    #ui label { font-size:12px; }
+    dialog.info, dialog#help, dialog#ref, dialog#credits { max-width:none;
+          width:calc(100vw - 24px); margin:12px auto; padding:14px 16px; }
+  }
 </style>
 
 <div id="ui">
@@ -968,10 +987,21 @@ function applyRule() {
   else $('rule').style.borderColor = '#c4564f';
 }
 
-addEventListener('resize', () => {
-  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+// A PerspectiveCamera's fov is VERTICAL, so on a portrait phone the horizontal view
+// narrows and the torus is cropped at both sides. Widen the fov to hold the horizontal
+// extent constant instead of pulling the camera back, which would fight the user's own
+// zoom (OrbitControls dollies the position, not the fov).
+const BASE_FOV = 50;
+function fitCamera() {
+  const a = innerWidth / innerHeight;
+  camera.aspect = a;
+  camera.fov = a >= 1 ? BASE_FOV
+    : 2 * Math.atan(Math.tan(BASE_FOV * Math.PI / 360) / a) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-});
+}
+addEventListener('resize', fitCamera);
+fitCamera();            // also covers a page opened in portrait in the first place
 
 // ---- self-check: τ mechanic, inheritance, mutation, and selection -----------
 function stepPure() {   // one generation on the current globals, returns [grid, tau, theta]
@@ -1130,4 +1160,11 @@ updateDisplayMap();
 parseRule('B3/S23');
 randomize();
 requestAnimationFrame(animate);
+
+// Phones get the panel as a bottom sheet (see the max-width:520px block). Start it
+// closed there, or the sheet covers half the simulation before you have seen it.
+if (window.matchMedia('(max-width: 520px)').matches) {
+  const sheet = document.querySelector('#ui > details');
+  if (sheet) sheet.open = false;
+}
 </script>
