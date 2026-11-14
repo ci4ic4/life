@@ -28,6 +28,10 @@
   #ui .grp { font-size:11px; font-weight:600; margin-top:10px; padding-top:6px; border-top:1px solid #2a3340; }
   .row { display:flex; gap:6px; margin-top:6px; }
   .row button { flex:1; }
+  /* Groups collapse so the panel fits without shrinking the font. */
+  #ui details.grp > summary { font-size:11px; font-weight:600; margin:0; color:#cdd6e0; }
+  #ui details.grp[open] > summary { margin-bottom:4px; }
+  #ui details.grp > summary::marker { color:#5a6a7a; }
   #status { margin-top:10px; padding-top:8px; border-top:1px solid #2a3340; color:#8a96a6; font-size:11px; }
   #status b { color:#7fd18c; }
   #gen { color:#cdd6e0; }
@@ -69,51 +73,6 @@
   <details open>
   <summary>Evolving Life on a Torus</summary>
 
-  <label>Rule (B&lt;born&gt;/S&lt;survive&gt;)</label>
-  <select id="preset">
-    <option value="B3/S23">Conway — B3/S23</option>
-    <option value="B36/S23">HighLife — B36/S23</option>
-    <option value="B34/S34">3-4 Life — B34/S34</option>
-    <option value="w5x5:B6-14/S4-8">Weighted — Coral (dense borders)</option>
-    <option value="w5x5:B10-18/S12-16">Weighted — Blobs</option>
-    <option value="w5x5:B16-18/S14-26:hatch">Hatch creature — lace disc†</option>
-    <option value="w5x5:B16-22/S16-28:hatch">Hatch creature — ring†</option>
-    <option value="w5x5:B16-20/S16-28:hatch">Hatch creature — blob†</option>
-    <option value="custom">Custom…</option>
-  </select>
-  <input type="text" id="rule" value="B3/S23" style="margin-top:6px">
-
-  <label>Neighborhood</label>
-  <select id="neigh">
-    <option value="moore">Moore — 8 cells, ±1</option>
-    <option value="w5x5">Weighted 5×5 — 24 cells, max 40</option>
-  </select>
-
-  <div class="grp">Evolution</div>
-  <label>Mutation σ (<span id="mutv">0.05</span>) — 0 = frozen genes</label>
-  <input type="range" id="mut" min="0" max="50" value="5">
-  <label>Seed tolerance τ₀ (<span id="seedv">0.50</span>)</label>
-  <input type="range" id="seed" min="0" max="100" value="50">
-  <label style="display:flex; align-items:center; gap:6px; margin-top:6px">
-    <input type="checkbox" id="randTau" style="width:auto"> random τ on seed</label>
-  <button id="colorby" style="margin-top:8px; width:100%">◧ Colour: Clan</button>
-
-  <div class="grp">Environment</div>
-  <label>Terrain strength (<span id="envwv">4</span>) — 0 = off</label>
-  <input type="range" id="envw" min="0" max="20" value="4">
-  <div class="row">
-    <button id="genTerr">Generate</button>
-    <button id="flatTerr">Flat</button>
-  </div>
-
-  <label>Topology</label>
-  <select id="topo">
-    <option value="torus">Torus — wrap both</option>
-    <option value="klein">Klein bottle — flipped seam</option>
-    <option value="mobius">Möbius — 1 flipped seam, open ends</option>
-    <option value="cylinder">Cylinder — 1 wrap, open ends</option>
-  </select>
-
   <label>Tool (click/drag on the surface)</label>
   <div class="row">
     <button class="tool active" data-tool="orbit">Orbit</button>
@@ -138,25 +97,90 @@
     <button id="rand">Random</button>
     <button id="clear">Clear</button>
   </div>
-  <label style="display:flex; align-items:center; gap:6px; margin-top:6px">
-    <input type="checkbox" id="gpu" style="width:auto"> GPU step (WebGL2)</label>
 
   <label>Speed (<span id="spd">10</span> gen/s)</label>
   <input type="range" id="speed" min="1" max="60" value="10">
 
-  <label>Density on Random (<span id="densv">0.30</span>)</label>
-  <input type="range" id="dens" min="0" max="100" value="30">
+  <!-- Stays on the first level: which gene you are looking at is the whole point of
+       this one, and it gets toggled constantly while a run is playing. -->
+  <button id="colorby" style="margin-top:8px; width:100%">◧ Colour: Clan</button>
 
-  <label id="sizeLbl">Grid size (cols × rows, 20–300)</label>
-  <div class="row">
-    <input type="number" id="cols" value="80" min="20" max="300">
-    <input type="number" id="rows" value="40" min="20" max="300">
-  </div>
-  <button id="apply" style="margin-top:6px; width:100%">Apply size</button>
+  <!-- The rest is setup rather than operation, so it collapses. -->
+  <details class="grp">
+    <summary>Rule</summary>
+    <label>Rule (B&lt;born&gt;/S&lt;survive&gt;)</label>
+    <select id="preset">
+      <option value="B3/S23">Conway — B3/S23</option>
+      <option value="B36/S23">HighLife — B36/S23</option>
+      <option value="B34/S34">3-4 Life — B34/S34</option>
+      <option value="w5x5:B6-14/S4-8">Weighted — Coral (dense borders)</option>
+      <option value="w5x5:B10-18/S12-16">Weighted — Blobs</option>
+      <option value="w5x5:B16-18/S14-26:hatch">Hatch creature — lace disc†</option>
+      <option value="w5x5:B16-22/S16-28:hatch">Hatch creature — ring†</option>
+      <option value="w5x5:B16-20/S16-28:hatch">Hatch creature — blob†</option>
+      <option value="custom">Custom…</option>
+    </select>
+    <input type="text" id="rule" value="B3/S23" style="margin-top:6px">
 
-  <button id="view2d" style="margin-top:8px; width:100%">▦ 2D view</button>
-  <button id="reset" style="margin-top:6px; width:100%">Reset view</button>
-  <div class="row">
+    <label>Neighborhood</label>
+    <select id="neigh">
+      <option value="moore">Moore — 8 cells, ±1</option>
+      <option value="w5x5">Weighted 5×5 — 24 cells, max 40</option>
+    </select>
+  </details>
+
+  <details class="grp">
+    <summary>Evolution</summary>
+    <label>Mutation σ (<span id="mutv">0.05</span>) — 0 = frozen genes</label>
+    <input type="range" id="mut" min="0" max="50" value="5">
+    <label>Seed tolerance τ₀ (<span id="seedv">0.50</span>)</label>
+    <input type="range" id="seed" min="0" max="100" value="50">
+    <label style="display:flex; align-items:center; gap:6px; margin-top:6px">
+      <input type="checkbox" id="randTau" style="width:auto"> random τ on seed</label>
+  </details>
+
+  <details class="grp">
+    <summary>Environment</summary>
+    <label>Terrain strength (<span id="envwv">4</span>) — 0 = off</label>
+    <input type="range" id="envw" min="0" max="20" value="4">
+    <div class="row">
+      <button id="genTerr">Generate</button>
+      <button id="flatTerr">Flat</button>
+    </div>
+  </details>
+
+  <details class="grp">
+    <summary>Topology &amp; grid</summary>
+
+    <label>Topology</label>
+    <select id="topo">
+      <option value="torus">Torus — wrap both</option>
+      <option value="klein">Klein bottle — flipped seam</option>
+      <option value="mobius">Möbius — 1 flipped seam, open ends</option>
+      <option value="cylinder">Cylinder — 1 wrap, open ends</option>
+    </select>
+
+    <label style="display:flex; align-items:center; gap:6px; margin-top:6px">
+      <input type="checkbox" id="gpu" style="width:auto"> GPU step (WebGL2)</label>
+
+    <label>Density on Random (<span id="densv">0.30</span>)</label>
+    <input type="range" id="dens" min="0" max="100" value="30">
+
+    <label id="sizeLbl">Grid size (cols × rows, 20–300)</label>
+    <div class="row">
+      <input type="number" id="cols" value="80" min="20" max="300">
+      <input type="number" id="rows" value="40" min="20" max="300">
+    </div>
+    <button id="apply" style="margin-top:6px; width:100%">Apply size</button>
+  </details>
+
+  <details class="grp">
+    <summary>View</summary>
+    <button id="view2d" style="margin-top:6px; width:100%">▦ 2D view</button>
+    <button id="reset" style="margin-top:6px; width:100%">Reset view</button>
+  </details>
+
+  <div class="row" style="margin-top:8px">
     <button id="helpBtn">Help / About</button>
     <button id="refBtn">Reference</button>
   </div>

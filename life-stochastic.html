@@ -27,6 +27,10 @@
   #ui .grp { font-size:11px; font-weight:600; margin-top:10px; padding-top:6px; border-top:1px solid #2a3340; }
   .row { display:flex; gap:6px; margin-top:6px; }
   .row button { flex:1; }
+  /* Groups collapse so the panel fits without shrinking the font. */
+  #ui details.grp > summary { font-size:11px; font-weight:600; margin:0; color:#cdd6e0; }
+  #ui details.grp[open] > summary { margin-bottom:4px; }
+  #ui details.grp > summary::marker { color:#5a6a7a; }
   .searchRow { display:block; width:100%; text-align:left; margin-top:4px; font-size:10px;
         font-family:ui-monospace,monospace; padding:4px 6px; }
   #status { margin-top:10px; padding-top:8px; border-top:1px solid #2a3340; color:#8a96a6; font-size:11px; }
@@ -69,41 +73,6 @@
   <details open>
   <summary>Stochastic Life on a Torus</summary>
 
-  <label>Rule (B&lt;born&gt;/S&lt;survive&gt;) — sets the probability peaks</label>
-  <select id="preset">
-    <option value="B3/S23">Conway — B3/S23</option>
-    <option value="B23/S2">Yours — B23/S2</option>
-    <option value="B36/S23">HighLife — B36/S23</option>
-    <option value="B2/S">Seeds — B2/S</option>
-    <option value="B34/S34">3-4 Life — B34/S34</option>
-    <option value="custom">Custom…</option>
-  </select>
-  <input type="text" id="rule" value="B3/S23" style="margin-top:6px">
-
-  <div class="grp" style="color:#ffb000">Create curve</div>
-  <label>σ — lower = steeper (<span id="sigCv">0.60</span>)</label>
-  <input type="range" id="sigC" min="5" max="200" value="60">
-  <label>Peak ceiling (<span id="ceilCv">1.00</span>)</label>
-  <input type="range" id="ceilC" min="0" max="100" value="100">
-  <label>Tail floor (<span id="floorCv">0.00</span>)</label>
-  <input type="range" id="floorC" min="0" max="100" value="0">
-
-  <div class="grp" style="color:#4fd0e0">Survive curve</div>
-  <label>σ — lower = steeper (<span id="sigSv">0.60</span>)</label>
-  <input type="range" id="sigS" min="5" max="200" value="60">
-  <label>Peak ceiling (<span id="ceilSv">1.00</span>)</label>
-  <input type="range" id="ceilS" min="0" max="100" value="100">
-  <label>Tail floor (<span id="floorSv">0.00</span>)</label>
-  <input type="range" id="floorS" min="0" max="100" value="0">
-
-  <label>Topology</label>
-  <select id="topo">
-    <option value="torus">Torus — wrap both</option>
-    <option value="klein">Klein bottle — flipped seam</option>
-    <option value="mobius">Möbius — 1 flipped seam, open ends</option>
-    <option value="cylinder">Cylinder — 1 wrap, open ends</option>
-  </select>
-
   <label>Tool (click/drag on the surface)</label>
   <div class="row">
     <button class="tool active" data-tool="orbit">Orbit</button>
@@ -119,28 +88,84 @@
     <button id="rand">Random</button>
     <button id="clear">Clear</button>
   </div>
-  <label style="display:flex; align-items:center; gap:6px; margin-top:6px">
-    <input type="checkbox" id="gpu" style="width:auto"> GPU step (WebGL2)</label>
 
   <label>Speed (<span id="spd">10</span> gen/s)</label>
   <input type="range" id="speed" min="1" max="60" value="10">
 
-  <label>Density on Random (<span id="densv">0.30</span>)</label>
-  <input type="range" id="dens" min="0" max="100" value="30">
+  <!-- Setup rather than operation, so it collapses: the first level stays the
+       controls you need to run the thing and the chart that tells you what it did. -->
+  <details class="grp">
+    <summary>Rule</summary>
+    <label>Rule (B&lt;born&gt;/S&lt;survive&gt;) — sets the probability peaks</label>
+    <select id="preset">
+      <option value="B3/S23">Conway — B3/S23</option>
+      <option value="B23/S2">Yours — B23/S2</option>
+      <option value="B36/S23">HighLife — B36/S23</option>
+      <option value="B2/S">Seeds — B2/S</option>
+      <option value="B34/S34">3-4 Life — B34/S34</option>
+      <option value="custom">Custom…</option>
+    </select>
+    <input type="text" id="rule" value="B3/S23" style="margin-top:6px">
+  </details>
 
-  <label id="sizeLbl">Grid size (cols × rows, 20–300)</label>
-  <div class="row">
-    <input type="number" id="cols" value="80" min="20" max="300">
-    <input type="number" id="rows" value="40" min="20" max="300">
-  </div>
-  <button id="apply" style="margin-top:6px; width:100%">Apply size</button>
+  <details class="grp">
+    <summary style="color:#ffb000">Create curve</summary>
+    <label>σ — lower = steeper (<span id="sigCv">0.60</span>)</label>
+    <input type="range" id="sigC" min="5" max="200" value="60">
+    <label>Peak ceiling (<span id="ceilCv">1.00</span>)</label>
+    <input type="range" id="ceilC" min="0" max="100" value="100">
+    <label>Tail floor (<span id="floorCv">0.00</span>)</label>
+    <input type="range" id="floorC" min="0" max="100" value="0">
+  </details>
 
-  <button id="search" style="margin-top:8px; width:100%">🔍 Search stable configs</button>
-  <div id="searchResults" style="display:none; margin-top:6px; max-height:220px; overflow-y:auto;"></div>
+  <details class="grp">
+    <summary style="color:#4fd0e0">Survive curve</summary>
+    <label>σ — lower = steeper (<span id="sigSv">0.60</span>)</label>
+    <input type="range" id="sigS" min="5" max="200" value="60">
+    <label>Peak ceiling (<span id="ceilSv">1.00</span>)</label>
+    <input type="range" id="ceilS" min="0" max="100" value="100">
+    <label>Tail floor (<span id="floorSv">0.00</span>)</label>
+    <input type="range" id="floorS" min="0" max="100" value="0">
+  </details>
 
-  <button id="view2d" style="margin-top:8px; width:100%">▦ 2D view</button>
-  <button id="reset" style="margin-top:6px; width:100%">Reset view</button>
-  <button id="helpBtn" style="margin-top:6px; width:100%">Help / About</button>
+  <details class="grp">
+    <summary>Topology &amp; grid</summary>
+
+    <label>Topology</label>
+    <select id="topo">
+      <option value="torus">Torus — wrap both</option>
+      <option value="klein">Klein bottle — flipped seam</option>
+      <option value="mobius">Möbius — 1 flipped seam, open ends</option>
+      <option value="cylinder">Cylinder — 1 wrap, open ends</option>
+    </select>
+
+    <label style="display:flex; align-items:center; gap:6px; margin-top:6px">
+      <input type="checkbox" id="gpu" style="width:auto"> GPU step (WebGL2)</label>
+
+    <label>Density on Random (<span id="densv">0.30</span>)</label>
+    <input type="range" id="dens" min="0" max="100" value="30">
+
+    <label id="sizeLbl">Grid size (cols × rows, 20–300)</label>
+    <div class="row">
+      <input type="number" id="cols" value="80" min="20" max="300">
+      <input type="number" id="rows" value="40" min="20" max="300">
+    </div>
+    <button id="apply" style="margin-top:6px; width:100%">Apply size</button>
+  </details>
+
+  <details class="grp">
+    <summary>Stability search</summary>
+    <button id="search" style="margin-top:6px; width:100%">🔍 Search stable configs</button>
+    <div id="searchResults" style="display:none; margin-top:6px; max-height:220px; overflow-y:auto;"></div>
+  </details>
+
+  <details class="grp">
+    <summary>View</summary>
+    <button id="view2d" style="margin-top:6px; width:100%">▦ 2D view</button>
+    <button id="reset" style="margin-top:6px; width:100%">Reset view</button>
+  </details>
+
+  <button id="helpBtn" style="margin-top:8px; width:100%">Help / About</button>
 
   <div id="status">
     Gen <span id="gen">0</span> · pop <span id="pop">0</span>
