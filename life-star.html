@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stellar Evolution — Cross-Section</title>
 <style>
   /* tell Chrome the page is already dark, or auto-dark rewrites the whole palette */
@@ -8,6 +9,8 @@
           --fg:#cdd6e0; --mute:#8a96a6; --blue:#7fb0ff; --green:#7fd18c; --amber:#ffd479; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:13px/1.4 system-ui,sans-serif; }
+  /* no 300ms double-tap-zoom wait before a control responds on touch */
+  button, select { touch-action:manipulation; }
   .wrap { max-width:960px; margin:0 auto; padding:28px 20px 48px; }
   h1 { margin:0 0 4px; font-size:22px; font-weight:600; letter-spacing:-.2px; }
   h2 { margin:30px 0 4px; font-size:17px; font-weight:600; }
