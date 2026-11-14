@@ -22,6 +22,7 @@
            border:1px solid var(--line); border-radius:9px; text-decoration:none;
            transition:border-color .12s, transform .12s; }
   a.card:hover { border-color:var(--blue); transform:translateY(-1px); }
+  a.card { touch-action:manipulation; }   /* no 300ms double-tap-zoom wait on the cards */
   a.card:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
   .card .glyph { font-size:20px; line-height:1; }
   .card h3 { margin:8px 0 3px; font-size:15px; font-weight:600; color:var(--fg); }
