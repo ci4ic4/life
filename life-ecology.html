@@ -1,12 +1,19 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Squirrels & Pine Martens — Ecology on a Torus</title>
 <style>
   /* tell Chrome the page is already dark, or auto-dark rewrites the whole palette */
   :root { color-scheme: dark; }
   body { margin:0; background:#0a0c10; color:#cdd6e0; font:13px/1.4 system-ui,sans-serif; overflow:hidden; }
+  /* no 300ms double-tap-zoom wait before a control responds on touch */
+  button, select { touch-action:manipulation; }
   #ui { position:fixed; top:10px; left:10px; z-index:10; background:#151a22ee; padding:12px 14px;
-        border:1px solid #2a3340; border-radius:8px; width:230px; }
+        border:1px solid #2a3340; border-radius:8px; width:230px;
+        /* body is overflow:hidden, so without this the panel just runs off a short
+           screen with no way to reach the rest of it. dvh, not vh: vh is the LARGE
+           viewport on iOS, which puts the panel foot under the Safari toolbar. */
+        max-height:calc(100vh - 20px); max-height:calc(100dvh - 20px); overflow-y:auto; }
   #ui summary { font-size:14px; font-weight:600; cursor:pointer; margin:0 0 8px; user-select:none; }
   #ui details:not([open]) summary { margin:0; }   /* tight box when collapsed */
   #ui label { display:block; margin:7px 0 2px; color:#8a96a6; font-size:11px; }
@@ -40,6 +47,25 @@
   dialog#credits { max-width:560px; max-height:82vh; overflow-y:auto; }
   dialog#credits .ref { margin:0 0 9px; padding-left:14px; text-indent:-14px; font-size:12px; }
   dialog#credits .note { color:#8a96a6; font-size:11.5px; font-style:italic; }
+  /* Phones: the 230px side panel covers two thirds of a 390px screen, and its
+     29px buttons are well under the 44px touch target. Dock it to the bottom as
+     a sheet instead, so the simulation keeps the full width. */
+  @media (max-width: 520px) {
+    #ui { top:auto; bottom:0; left:0; right:0; width:auto;
+          border-width:1px 0 0; border-radius:12px 12px 0 0;
+          max-height:52vh; max-height:52dvh;
+          padding:10px 12px calc(10px + env(safe-area-inset-bottom)); }
+    /* stays reachable while the sheet's contents scroll under it */
+    #ui > details > summary { position:sticky; top:-10px; z-index:1;
+          background:#151a22; margin:0 -12px 8px; padding:6px 12px; font-size:15px; }
+    #ui > details:not([open]) > summary { margin-bottom:0; }
+    #ui button { min-height:40px; padding:8px 12px; font-size:13px; }
+    #ui select { min-height:40px; padding:8px; font-size:13px; }
+    #ui input[type=range] { height:32px; }   /* fatter grab area for the thumb */
+    #ui label { font-size:12px; }
+    dialog.info, dialog#help, dialog#ref, dialog#credits { max-width:none;
+          width:calc(100vw - 24px); margin:12px auto; padding:14px 16px; }
+  }
 </style>
 
 <div id="ui">
@@ -734,8 +760,19 @@ $('credClose').onclick = () => $('credits').close();
 $('credits').addEventListener('click', e => { if (e.target === $('credits')) $('credits').close(); });
 
 let tool = 'orbit', penSpec = STATES.RED;
+// OrbitControls binds touch separately from the mouse, so clearing mouseButtons.LEFT
+// is not enough: one finger would paint AND spin the torus at the same time. Reads the
+// live enableRotate rather than is2D, which is declared further down this file.
+function bindTouch() {
+  // pen: one finger paints, nothing else
+  controls.touches.ONE = (tool === 'pen') ? -1
+    // 3D view: one finger orbits. Flat view: it pans, as right-drag does on a mouse.
+    : controls.enableRotate ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
+}
+
 function setTool(t) { tool = t; controls.enabled = true;
   controls.mouseButtons.LEFT = (t === 'pen') ? -1 : THREE.MOUSE.ROTATE;
+  bindTouch();
   document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t)); }
 document.querySelectorAll('.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 document.querySelectorAll('.spec').forEach(b => b.onclick = () => {
@@ -815,6 +852,7 @@ function setView(twoD) {
   is2D = twoD;
   torus.visible = !twoD; plane.visible = twoD;
   controls.enableRotate = !twoD;
+  bindTouch();
   camera.position.copy(twoD ? new THREE.Vector3(0,0,6) : DEFAULT_CAM);
   controls.target.set(0,0,0); controls.update();
   $('view2d').textContent = twoD ? '◉ 3D view' : '▦ 2D view';
@@ -911,10 +949,21 @@ $('loadScen').onclick = () => {
   catch (e) { scenMsg('Could not load: ' + e.message, true); }
 };
 
-addEventListener('resize', () => {
-  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+// A PerspectiveCamera's fov is VERTICAL, so on a portrait phone the horizontal view
+// narrows and the torus is cropped at both sides. Widen the fov to hold the horizontal
+// extent constant instead of pulling the camera back, which would fight the user's own
+// zoom (OrbitControls dollies the position, not the fov).
+const BASE_FOV = 50;
+function fitCamera() {
+  const a = innerWidth / innerHeight;
+  camera.aspect = a;
+  camera.fov = a >= 1 ? BASE_FOV
+    : 2 * Math.atan(Math.tan(BASE_FOV * Math.PI / 360) / a) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-});
+}
+addEventListener('resize', fitCamera);
+fitCamera();            // also covers a page opened in portrait in the first place
 
 // ---- boot -------------------------------------------------------------------
 function selfTest() {   // boot check: core reachable + grey out-breeds red
@@ -942,4 +991,11 @@ generateTerrain();
 randomize();
 syncSeedUI();
 requestAnimationFrame(animate);
+
+// Phones get the panel as a bottom sheet (see the max-width:520px block). Start it
+// closed there, or the sheet covers half the simulation before you have seen it.
+if (window.matchMedia('(max-width: 520px)').matches) {
+  const sheet = document.querySelector('#ui > details');
+  if (sheet) sheet.open = false;
+}
 </script>

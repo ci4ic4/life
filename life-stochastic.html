@@ -1,12 +1,19 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stochastic Life on a Torus</title>
 <style>
   /* tell Chrome the page is already dark, or auto-dark rewrites the whole palette */
   :root { color-scheme: dark; }
   body { margin:0; background:#0a0c10; color:#cdd6e0; font:13px/1.4 system-ui,sans-serif; overflow:hidden; }
+  /* no 300ms double-tap-zoom wait before a control responds on touch */
+  button, select { touch-action:manipulation; }
   #ui { position:fixed; top:10px; left:10px; z-index:10; background:#151a22ee; padding:12px 14px;
-        border:1px solid #2a3340; border-radius:8px; width:230px; }
+        border:1px solid #2a3340; border-radius:8px; width:230px;
+        /* body is overflow:hidden, so without this the panel just runs off a short
+           screen with no way to reach the rest of it. dvh, not vh: vh is the LARGE
+           viewport on iOS, which puts the panel foot under the Safari toolbar. */
+        max-height:calc(100vh - 20px); max-height:calc(100dvh - 20px); overflow-y:auto; }
   #ui summary { font-size:14px; font-weight:600; cursor:pointer; margin:0 0 8px; user-select:none; }
   #ui details:not([open]) summary { margin:0; }   /* tight box when collapsed */
   #ui label { display:block; margin:7px 0 2px; color:#8a96a6; font-size:11px; }
@@ -20,6 +27,10 @@
   #ui .grp { font-size:11px; font-weight:600; margin-top:10px; padding-top:6px; border-top:1px solid #2a3340; }
   .row { display:flex; gap:6px; margin-top:6px; }
   .row button { flex:1; }
+  /* Groups collapse so the panel fits without shrinking the font. */
+  #ui details.grp > summary { font-size:11px; font-weight:600; margin:0; color:#cdd6e0; }
+  #ui details.grp[open] > summary { margin-bottom:4px; }
+  #ui details.grp > summary::marker { color:#5a6a7a; }
   .searchRow { display:block; width:100%; text-align:left; margin-top:4px; font-size:10px;
         font-family:ui-monospace,monospace; padding:4px 6px; }
   #status { margin-top:10px; padding-top:8px; border-top:1px solid #2a3340; color:#8a96a6; font-size:11px; }
@@ -37,46 +48,30 @@
   dialog#help h3 { margin:14px 0 4px; font-size:11px; color:#ffd479; letter-spacing:.5px; text-transform:uppercase; }
   dialog#help ul { margin:4px 0; padding-left:18px; }
   dialog#help b { color:#cdd6e0; }
+  /* Phones: the 230px side panel covers two thirds of a 390px screen, and its
+     29px buttons are well under the 44px touch target. Dock it to the bottom as
+     a sheet instead, so the simulation keeps the full width. */
+  @media (max-width: 520px) {
+    #ui { top:auto; bottom:0; left:0; right:0; width:auto;
+          border-width:1px 0 0; border-radius:12px 12px 0 0;
+          max-height:52vh; max-height:52dvh;
+          padding:10px 12px calc(10px + env(safe-area-inset-bottom)); }
+    /* stays reachable while the sheet's contents scroll under it */
+    #ui > details > summary { position:sticky; top:-10px; z-index:1;
+          background:#151a22; margin:0 -12px 8px; padding:6px 12px; font-size:15px; }
+    #ui > details:not([open]) > summary { margin-bottom:0; }
+    #ui button { min-height:40px; padding:8px 12px; font-size:13px; }
+    #ui select { min-height:40px; padding:8px; font-size:13px; }
+    #ui input[type=range] { height:32px; }   /* fatter grab area for the thumb */
+    #ui label { font-size:12px; }
+    dialog.info, dialog#help, dialog#ref, dialog#credits { max-width:none;
+          width:calc(100vw - 24px); margin:12px auto; padding:14px 16px; }
+  }
 </style>
 
 <div id="ui">
   <details open>
   <summary>Stochastic Life on a Torus</summary>
-
-  <label>Rule (B&lt;born&gt;/S&lt;survive&gt;) — sets the probability peaks</label>
-  <select id="preset">
-    <option value="B3/S23">Conway — B3/S23</option>
-    <option value="B23/S2">Yours — B23/S2</option>
-    <option value="B36/S23">HighLife — B36/S23</option>
-    <option value="B2/S">Seeds — B2/S</option>
-    <option value="B34/S34">3-4 Life — B34/S34</option>
-    <option value="custom">Custom…</option>
-  </select>
-  <input type="text" id="rule" value="B3/S23" style="margin-top:6px">
-
-  <div class="grp" style="color:#ffb000">Create curve</div>
-  <label>σ — lower = steeper (<span id="sigCv">0.60</span>)</label>
-  <input type="range" id="sigC" min="5" max="200" value="60">
-  <label>Peak ceiling (<span id="ceilCv">1.00</span>)</label>
-  <input type="range" id="ceilC" min="0" max="100" value="100">
-  <label>Tail floor (<span id="floorCv">0.00</span>)</label>
-  <input type="range" id="floorC" min="0" max="100" value="0">
-
-  <div class="grp" style="color:#4fd0e0">Survive curve</div>
-  <label>σ — lower = steeper (<span id="sigSv">0.60</span>)</label>
-  <input type="range" id="sigS" min="5" max="200" value="60">
-  <label>Peak ceiling (<span id="ceilSv">1.00</span>)</label>
-  <input type="range" id="ceilS" min="0" max="100" value="100">
-  <label>Tail floor (<span id="floorSv">0.00</span>)</label>
-  <input type="range" id="floorS" min="0" max="100" value="0">
-
-  <label>Topology</label>
-  <select id="topo">
-    <option value="torus">Torus — wrap both</option>
-    <option value="klein">Klein bottle — flipped seam</option>
-    <option value="mobius">Möbius — 1 flipped seam, open ends</option>
-    <option value="cylinder">Cylinder — 1 wrap, open ends</option>
-  </select>
 
   <label>Tool (click/drag on the surface)</label>
   <div class="row">
@@ -93,28 +88,84 @@
     <button id="rand">Random</button>
     <button id="clear">Clear</button>
   </div>
-  <label style="display:flex; align-items:center; gap:6px; margin-top:6px">
-    <input type="checkbox" id="gpu" style="width:auto"> GPU step (WebGL2)</label>
 
   <label>Speed (<span id="spd">10</span> gen/s)</label>
   <input type="range" id="speed" min="1" max="60" value="10">
 
-  <label>Density on Random (<span id="densv">0.30</span>)</label>
-  <input type="range" id="dens" min="0" max="100" value="30">
+  <!-- Setup rather than operation, so it collapses: the first level stays the
+       controls you need to run the thing and the chart that tells you what it did. -->
+  <details class="grp">
+    <summary>Rule</summary>
+    <label>Rule (B&lt;born&gt;/S&lt;survive&gt;) — sets the probability peaks</label>
+    <select id="preset">
+      <option value="B3/S23">Conway — B3/S23</option>
+      <option value="B23/S2">Yours — B23/S2</option>
+      <option value="B36/S23">HighLife — B36/S23</option>
+      <option value="B2/S">Seeds — B2/S</option>
+      <option value="B34/S34">3-4 Life — B34/S34</option>
+      <option value="custom">Custom…</option>
+    </select>
+    <input type="text" id="rule" value="B3/S23" style="margin-top:6px">
+  </details>
 
-  <label id="sizeLbl">Grid size (cols × rows, 20–300)</label>
-  <div class="row">
-    <input type="number" id="cols" value="80" min="20" max="300">
-    <input type="number" id="rows" value="40" min="20" max="300">
-  </div>
-  <button id="apply" style="margin-top:6px; width:100%">Apply size</button>
+  <details class="grp">
+    <summary style="color:#ffb000">Create curve</summary>
+    <label>σ — lower = steeper (<span id="sigCv">0.60</span>)</label>
+    <input type="range" id="sigC" min="5" max="200" value="60">
+    <label>Peak ceiling (<span id="ceilCv">1.00</span>)</label>
+    <input type="range" id="ceilC" min="0" max="100" value="100">
+    <label>Tail floor (<span id="floorCv">0.00</span>)</label>
+    <input type="range" id="floorC" min="0" max="100" value="0">
+  </details>
 
-  <button id="search" style="margin-top:8px; width:100%">🔍 Search stable configs</button>
-  <div id="searchResults" style="display:none; margin-top:6px; max-height:220px; overflow-y:auto;"></div>
+  <details class="grp">
+    <summary style="color:#4fd0e0">Survive curve</summary>
+    <label>σ — lower = steeper (<span id="sigSv">0.60</span>)</label>
+    <input type="range" id="sigS" min="5" max="200" value="60">
+    <label>Peak ceiling (<span id="ceilSv">1.00</span>)</label>
+    <input type="range" id="ceilS" min="0" max="100" value="100">
+    <label>Tail floor (<span id="floorSv">0.00</span>)</label>
+    <input type="range" id="floorS" min="0" max="100" value="0">
+  </details>
 
-  <button id="view2d" style="margin-top:8px; width:100%">▦ 2D view</button>
-  <button id="reset" style="margin-top:6px; width:100%">Reset view</button>
-  <button id="helpBtn" style="margin-top:6px; width:100%">Help / About</button>
+  <details class="grp">
+    <summary>Topology &amp; grid</summary>
+
+    <label>Topology</label>
+    <select id="topo">
+      <option value="torus">Torus — wrap both</option>
+      <option value="klein">Klein bottle — flipped seam</option>
+      <option value="mobius">Möbius — 1 flipped seam, open ends</option>
+      <option value="cylinder">Cylinder — 1 wrap, open ends</option>
+    </select>
+
+    <label style="display:flex; align-items:center; gap:6px; margin-top:6px">
+      <input type="checkbox" id="gpu" style="width:auto"> GPU step (WebGL2)</label>
+
+    <label>Density on Random (<span id="densv">0.30</span>)</label>
+    <input type="range" id="dens" min="0" max="100" value="30">
+
+    <label id="sizeLbl">Grid size (cols × rows, 20–300)</label>
+    <div class="row">
+      <input type="number" id="cols" value="80" min="20" max="300">
+      <input type="number" id="rows" value="40" min="20" max="300">
+    </div>
+    <button id="apply" style="margin-top:6px; width:100%">Apply size</button>
+  </details>
+
+  <details class="grp">
+    <summary>Stability search</summary>
+    <button id="search" style="margin-top:6px; width:100%">🔍 Search stable configs</button>
+    <div id="searchResults" style="display:none; margin-top:6px; max-height:220px; overflow-y:auto;"></div>
+  </details>
+
+  <details class="grp">
+    <summary>View</summary>
+    <button id="view2d" style="margin-top:6px; width:100%">▦ 2D view</button>
+    <button id="reset" style="margin-top:6px; width:100%">Reset view</button>
+  </details>
+
+  <button id="helpBtn" style="margin-top:8px; width:100%">Help / About</button>
 
   <div id="status">
     Gen <span id="gen">0</span> · pop <span id="pop">0</span>
@@ -440,10 +491,21 @@ $('help').addEventListener('click', e => { if (e.target === $('help')) $('help')
 
 // --- pointer tools: orbit (camera), pen (paint cells), glider (drop one) ------
 let tool = 'orbit';
+// OrbitControls binds touch separately from the mouse, so clearing mouseButtons.LEFT
+// is not enough: one finger would paint AND spin the torus at the same time. Reads the
+// live enableRotate rather than is2D, which is declared further down this file.
+function bindTouch() {
+  // pen: one finger paints, nothing else
+  controls.touches.ONE = (tool === 'pen') ? -1
+    // 3D view: one finger orbits. Flat view: it pans, as right-drag does on a mouse.
+    : controls.enableRotate ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
+}
+
 function setTool(t) {
   tool = t;
   controls.enabled = true;              // pan (right-drag) + zoom stay live in every mode
   controls.mouseButtons.LEFT = (t === 'pen') ? -1 : THREE.MOUSE.ROTATE;  // pen: left paints
+  bindTouch();
   document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
 }
 document.querySelectorAll('.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
@@ -520,6 +582,7 @@ function setView(twoD) {
   is2D = twoD;
   torus.visible = !twoD; plane.visible = twoD;
   controls.enableRotate = !twoD;                 // flat view: pan+zoom only
+  bindTouch();
   camera.position.copy(twoD ? new THREE.Vector3(0,0,6) : DEFAULT_CAM);
   controls.target.set(0,0,0); controls.update();
   $('view2d').textContent = twoD ? '◉ 3D view' : '▦ 2D view';
@@ -592,10 +655,21 @@ function applyRule() {
   } else $('rule').style.borderColor = '#c4564f';
 }
 
-addEventListener('resize', () => {
-  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+// A PerspectiveCamera's fov is VERTICAL, so on a portrait phone the horizontal view
+// narrows and the torus is cropped at both sides. Widen the fov to hold the horizontal
+// extent constant instead of pulling the camera back, which would fight the user's own
+// zoom (OrbitControls dollies the position, not the fov).
+const BASE_FOV = 50;
+function fitCamera() {
+  const a = innerWidth / innerHeight;
+  camera.aspect = a;
+  camera.fov = a >= 1 ? BASE_FOV
+    : 2 * Math.atan(Math.tan(BASE_FOV * Math.PI / 360) / a) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-});
+}
+addEventListener('resize', fitCamera);
+fitCamera();            // also covers a page opened in portrait in the first place
 
 // ---- self-check: Gaussian tables match the deterministic rule at the limits --
 function selfTest() {
@@ -665,4 +739,11 @@ parseRule('B3/S23');
 buildTables();
 randomize();
 requestAnimationFrame(animate);
+
+// Phones get the panel as a bottom sheet (see the max-width:520px block). Start it
+// closed there, or the sheet covers half the simulation before you have seen it.
+if (window.matchMedia('(max-width: 520px)').matches) {
+  const sheet = document.querySelector('#ui > details');
+  if (sheet) sheet.open = false;
+}
 </script>
