@@ -55,8 +55,9 @@ footer{position:absolute;inset:auto 0 0;padding:10px 16px 14px;background:var(--
 #play:hover{background:#fff}
 footer label{display:flex;align-items:center;gap:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
 input[type=range]{accent-color:var(--red);width:100%;height:28px;margin:0}
-#sp{width:110px;height:44px}#spv{display:inline-block;width:4.6em}
-#act{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+#sp{width:100px;height:44px}#spv{display:inline-block;width:4.4em}
+@media(min-width:561px) and (max-width:1320px){footer{gap:8px 8px}footer button{padding-inline:11px}#act{gap:6px}#go{gap:6px}}
+#act{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:calc(100% + 12px);padding:6px;margin:-6px}
 #act::-webkit-scrollbar{display:none}#act button{flex:none}
 @media(max-width:560px){footer{padding:8px 12px 10px;justify-content:flex-start}#sp{width:74px}}
 dialog{border:1px solid var(--line);border-radius:16px;background:#17251e;color:var(--ink);width:min(620px,calc(100% - 24px));max-height:88%;padding:20px;overflow:auto}
@@ -74,7 +75,7 @@ textarea,select{width:100%;background:#0f1a14;border:1px solid var(--line);borde
 <footer>
 <div id="go"><button id="play" type="button">Play</button><button id="step" type="button">Step</button>
 <label for="sp"><input id="sp" type="range" min="0" max="100" value="22" aria-label="Speed"><span id="spv"></span></label></div>
-<div id="act"><button id="story" type="button">Tell the story</button><button id="rm" type="button">Release martens</button><button id="rr" type="button">Release reds</button><button id="px" type="button">Bring in squirrelpox</button><button id="set" type="button">Settings and help</button></div>
+<div id="act"><button id="story" type="button">Tell the story</button><button id="snd" type="button" aria-pressed="false">Sound on</button><button id="rm" type="button">Release martens</button><button id="rr" type="button">Release reds</button><button id="px" type="button">Bring in the pox</button><button id="set" type="button">Help and settings</button></div>
 </footer>
 <dialog id="dlg" aria-label="Settings and help"><button id="x" type="button">Close</button>
 <h2>What you are seeing</h2>
@@ -86,6 +87,7 @@ textarea,select{width:100%;background:#0f1a14;border:1px solid var(--line);borde
 <li>Dark martens are hungry, bright ones well fed.</li>
 <li>Dark ground under spruce is conifer, where greys breed poorly. Oak and birch stand on broadleaf, where they thrive.</li>
 <li>The light is a gauge too: warm when reds hold the wood, cold when greys do.</li>
+<li>With sound on, you hear what happens near you: a rustle and a thump for a pounce, a scolding chatter from a squirrel that got away, a wheeze for the pox. Birdsong returns as the reds do; when greys rule there is mostly wind.</li>
 <li>The wood is endless because the world is a torus. Walk far enough and you return to the same animals.</li>
 <li>The engine does not say who ate whom, so the page works it out from the board. It is right wherever the evidence survives; about 1 kill in 75 leaves none (the marten died too, or was already full) and may be shown wrongly. The numbers never depend on it.</li>
 </ul>
@@ -192,14 +194,14 @@ const squirrel=k=>{const red=k===RED,c=red?'#c65f2a':'#858b90',bel=red?'#f6e6cf'
  if(red)for(const s of[-1,1])a.push({r:[.014,.07,.014],p:[s*.108,.88,.055],e:[0,0,-s*.2],c:'#7e2a0c',l:.05,n:6,w:.22});
  a.push({r:[.024,.02,.018],p:[0,.625,.297],c:red?'#5b2a22':'#3b3436',n:7,w:.12},{r:.042,p:[0,.41,.27],c:red?'#a8703a':'#7d6a2f',n:8});
  [[.12,-.22,.1],[.3,-.35,.13],[.52,-.38,.145],[.73,-.31,.135],[.87,-.18,.105],[.88,-.05,.07]].forEach(([y,z,r],i)=>a.push({r:[r*(red?.8:.95),r*1.15,r*.85],p:[0,y,z],c:(p,n)=>i>3||(!red&&abs(n[0])>.75)?tip:tail,l:L*1.9,n:11,w:.25+i*.28}));return a};
-const marten=()=>{const c='#5a3420',d='#331c10',b='#f0cd7c',L=.06,a=[{r:[.155,.16,.34],p:[0,.34,-.1],c,l:L,n:15},{r:[.15,.17,.19],p:[0,.36,.2],c:(p,n)=>n[2]>.3&&n[1]<.45?b:c,l:L,n:14},{r:[.115,.15,.13],p:[0,.48,.32],e:[.5,0,0],c:(p,n)=>n[2]>.1&&n[1]<.55?b:c,l:L*.8},{r:[.13,.115,.14],p:[0,.62,.42],c:'#6d4329',l:L*.6,n:16,w:.14},{r:[.07,.055,.09],p:[0,.585,.54],c:'#8a5d3d',l:L*.25,n:9,w:.14},{r:[.026,.022,.02],p:[0,.6,.63],c:'#1c0f0d',n:7,w:.14}];
- for(const s of[-1,1])a.push({r:[.058,.062,.026],p:[s*.1,.735,.38],e:[0,s*.2,-s*.3],c:(p,n)=>n[2]>.4?'#d8b98c':'#4a2a1a',l:L*.35,n:10,w:.18},{r:.028,p:[s*.075,.65,.525],c:'#0d0908',n:9,w:.14},{r:.009,p:[s*.082,.664,.548],c:'#ffffff',n:5,w:.14},{r:[.055,.16,.06],p:[s*.1,.17,.22],c:d,l:L*.5,n:9},{r:[.065,.17,.085],p:[s*.105,.17,-.28],c:d,l:L*.5,n:9},{r:[.055,.03,.075],p:[s*.1,.03,.25],c:'#1f110a',n:7},{r:[.055,.03,.075],p:[s*.105,.03,-.25],c:'#1f110a',n:7});
- [[.33,-.47,.08],[.37,-.62,.1],[.45,-.77,.11],[.56,-.9,.1],[.68,-.98,.075]].forEach(([y,z,r],i)=>a.push({r:[r*.85,r*.95,r*1.15],p:[0,y,z],c:i>2?d:'#4a2917',l:L*1.5,n:11,w:.2+i*.3}));return a};
+const marten=()=>{const c='#8a6a45',d='#4a3522',b='#f8dc92',L=.06,a=[{r:[.155,.16,.34],p:[0,.34,-.1],c,l:L,n:15},{r:[.15,.17,.19],p:[0,.36,.2],c:(p,n)=>n[2]>.3&&n[1]<.45?b:c,l:L,n:14},{r:[.115,.15,.13],p:[0,.48,.32],e:[.5,0,0],c:(p,n)=>n[2]>.1&&n[1]<.55?b:c,l:L*.8},{r:[.13,.115,.14],p:[0,.62,.42],c:'#a08057',l:L*.6,n:16,w:.14},{r:[.07,.055,.09],p:[0,.585,.54],c:'#b59468',l:L*.25,n:9,w:.14},{r:[.026,.022,.02],p:[0,.6,.63],c:'#1c0f0d',n:7,w:.14}];
+ for(const s of[-1,1])a.push({r:[.058,.062,.026],p:[s*.1,.735,.38],e:[0,s*.2,-s*.3],c:(p,n)=>n[2]>.4?'#e6cb9f':'#5f4630',l:L*.35,n:10,w:.18},{r:.028,p:[s*.075,.65,.525],c:'#0d0908',n:9,w:.14},{r:.009,p:[s*.082,.664,.548],c:'#ffffff',n:5,w:.14},{r:[.055,.16,.06],p:[s*.1,.17,.22],c:d,l:L*.5,n:9},{r:[.065,.17,.085],p:[s*.105,.17,-.28],c:d,l:L*.5,n:9},{r:[.055,.03,.075],p:[s*.1,.03,.25],c:'#1f110a',n:7},{r:[.055,.03,.075],p:[s*.105,.03,-.25],c:'#1f110a',n:7});
+ [[.33,-.47,.08],[.37,-.62,.1],[.45,-.77,.11],[.56,-.9,.1],[.68,-.98,.075]].forEach(([y,z,r],i)=>a.push({r:[r*.85,r*.95,r*1.15],p:[0,y,z],c:i>2?d:'#6f5233',l:L*1.5,n:11,w:.2+i*.3}));return a};
 const beast=(parts,dens)=>{const o={k:2.3,amp:.05},base=skin(o),near=phone?44:80;return[
   pool([[model(parts,{q:.85}),base],[model(parts,{q:.68,shells:phone?5:7}),skin({...o,dens})]],near,true),
   pool([[model(parts,{q:.6,puff:.55}),base]],1400,true),pool([[model(parts.filter(p=>hypot(...[p.r].flat())>.09),{q:.45,puff:.6}),base]],4200,false)]};
 const zoo={[RED]:beast(squirrel(RED),34),[GREY]:beast(squirrel(GREY),34),[MART]:beast(marten(),32)};
-const SIZE={[RED]:.80,[GREY]:.92,[MART]:1.02};
+const SIZE={[RED]:.80,[GREY]:.92,[MART]:.83};
 
 /* ================= the wood ================= */
 const up=y=>max(0,y)*.5;
@@ -260,7 +262,7 @@ const travel=(c,r,d)=>{let x=c-md(txT,W),z=r-md(tzT,H);if(x>W/2)x-=W;if(x<-W/2)x
 let clock=0,tickAt=-9,puffed=true,mood=.5,nearD=15,awake=0;
 const fr=new T.Frustum(),pm=new T.Matrix4(),sp=new T.Sphere(new T.Vector3(),1.5);
 const cold={sun:new T.Color('#c3d4e6'),fog:new T.Color('#8c9ba3'),sky:new T.Color('#b4c6d6')},warm={sun:new T.Color('#ffd898'),fog:new T.Color('#cdbd86'),sky:new T.Color('#ffeccb')};
-const beastAt=(v,x,y,z,yaw,s,sq,tilt,inf,e,p,d)=>{let r=1,g=1,b=1;if(inf){r=v===RED?.95:1.12;g=v===RED?1.5:1.14;b=v===RED?.6:.52}if(v===MART){const k=.5+.62*sat(e/P.eCap);r=g=b=k}
+const beastAt=(v,x,y,z,yaw,s,sq,tilt,inf,e,p,d)=>{let r=1,g=1,b=1;if(inf){r=v===RED?.95:1.12;g=v===RED?1.5:1.14;b=v===RED?.6:.52}if(v===MART){const k=sat(e/P.eCap);r=.42+.74*k;g=.42+.70*k;b=.46+.58*k}
  const q=zoo[v];s*=SIZE[v];if(d<nearD&&q[0].put(x,y,z,yaw,s,sq,tilt,r,g,b,p))return;q[d<36?1:2].put(x,y,z,yaw,s,sq,tilt,r,g,b,p)};
 const draw=dt=>{
  U.t.value+=calm?0:dt;const t=U.t.value,dur=min(calm?.05:.95,.94/gps),k=playing||clock-tickAt<dur?sat((clock-tickAt)/dur):1;
@@ -294,7 +296,7 @@ const draw=dt=>{
   if(s>.02)beastAt(v,x,y,z,yaw,s,sq,tl,inf,en,ph,d)}
  let nn=0;for(const v of[RED,GREY,MART]){const q=zoo[v][0];nn=max(nn,q.n/q.cap);for(const o of zoo[v])o.done()}nearD=nn>=.98?max(5,nearD*.96):min(phone?11:17,nearD*1.01);
  for(const q of trees)for(const o of q)o.done();for(const q of decor)q.done();
- if(!puffed&&k>.45){puffed=true;if(gps<9&&!calm)for(let i=0;i<N;i++){const e=ev[i];if(e!==EV.EATEN&&e!==EV.POX&&e!==EV.HUNT_MISS)continue;let c=i%W-md(tx,W),r=((i/W)|0)-md(tz,H);if(c>W/2)c-=W;if(c<-W/2)c+=W;if(r>H/2)r-=H;if(r<-H/2)r+=H;if(hypot(c,r)>dist*.8+4)continue;
+ if(!puffed&&k>.45){puffed=true;hearTick();if(gps<9&&!calm)for(let i=0;i<N;i++){const e=ev[i];if(e!==EV.EATEN&&e!==EV.POX&&e!==EV.HUNT_MISS)continue;let c=i%W-md(tx,W),r=((i/W)|0)-md(tz,H);if(c>W/2)c-=W;if(c<-W/2)c+=W;if(r>H/2)r-=H;if(r<-H/2)r+=H;if(hypot(c,r)>dist*.8+4)continue;
    if(e===EV.EATEN)puff(tx+c,tz+r,.4,was[i]===RED?'#e2703a':'#c3c9cd',9,2.2);else if(e===EV.POX)puff(tx+c,tz+r,.3,'#cfe04a',6,1);else puff(tx+c+dc[i]*.6,tz+r+dr[i]*.6,.05,'#a08650',5,1.6)}}
  for(let i=0;i<NP;i++)if(pl[i]>0){pl[i]-=dt;const a=i*3;pv[a+1]-=2.2*dt;for(let n=0;n<3;n++){pv[a+n]*=1-1.6*dt;pp[a+n]+=pv[a+n]*dt}if(pl[i]<=0||pp[a+1]<0)pp[a+1]=-9}
  pg.attributes.position.needsUpdate=pg.attributes.color.needsUpdate=true;
@@ -318,16 +320,50 @@ const card=()=>{const c=$('card');c.hidden=!sel;if(!sel)return;const a=md(sel[0]
 const hud=()=>{$('nr').textContent=cnt.r;$('ng').textContent=cnt.g;$('nm').textContent=cnt.m;$('np').textContent=cnt.p;$('lp').hidden=!cnt.p;$('gn').textContent=gen;card();const n=performance.now();if(!playing||n-lastMap>120){lastMap=n;drawMap();drawChart()}};
 let sayT=0;const say=(t,ms=5200)=>{$('say').textContent=t;$('say').classList.add('on');clearTimeout(sayT);if(ms)sayT=setTimeout(()=>$('say').classList.remove('on'),ms)};
 
+/* ================= sound: all synthesised, off until asked for ================= */
+let A=null,out,wet,nb,wind,sound=false,nextBird=0;
+const audio=()=>{A=new(window.AudioContext||window.webkitAudioContext)();out=A.createGain();out.gain.value=1;const c=A.createDynamicsCompressor();out.connect(c);c.connect(A.destination);const n=A.sampleRate;
+ nb=A.createBuffer(1,n*3,n);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1;
+ const ir=A.createBuffer(2,floor(n*1.6),n);for(let k=0;k<2;k++){const q=ir.getChannelData(k);let l=0;for(let i=0;i<q.length;i++){l+=((random()*2-1)-l)*.5;q[i]=l*(1-i/q.length)**4}}
+ const v=A.createConvolver();v.buffer=ir;wet=A.createGain();wet.gain.value=.35;wet.connect(v);v.connect(out);
+ const w=A.createBufferSource(),f=A.createBiquadFilter();w.buffer=nb;w.loop=true;f.type='lowpass';f.frequency.value=420;wind=A.createGain();wind.gain.value=0;w.connect(f);f.connect(wind);wind.connect(out);w.start()};
+const env2=(g,t,d,v,a)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+min(a,d*.4));g.gain.exponentialRampToValueAtTime(.0001,t+d)};
+const chan=(x,g)=>{const o=A.createGain();o.gain.value=g;let e=o;if(A.createStereoPanner){e=A.createStereoPanner();e.pan.value=max(-.85,min(.85,x));o.connect(e)}e.connect(out);e.connect(wet);return o};
+const osc=(to,t,ty,fs,d,v,o={})=>{const q=A.createOscillator(),g=A.createGain();q.type=ty;fs.forEach((f,i)=>i?q.frequency.linearRampToValueAtTime(f,t+d*i/(fs.length-1)):q.frequency.setValueAtTime(f,t));env2(g,t,d,v,o.a||.008);let e=q;
+ if(o.bp){const b=A.createBiquadFilter();b.type='bandpass';b.frequency.value=o.bp;b.Q.value=3;e.connect(b);e=b}
+ if(o.am){const m=A.createGain(),l=A.createOscillator(),k=A.createGain();m.gain.value=k.gain.value=.5;l.type='square';l.frequency.value=o.am;l.connect(k);k.connect(m.gain);l.start(t);l.stop(t+d+.05);e.connect(m);e=m}
+ e.connect(g);g.connect(to);q.start(t);q.stop(t+d+.05)};
+const hiss=(to,t,f,d,v,a=.02)=>{const q=A.createBufferSource(),b=A.createBiquadFilter(),g=A.createGain();q.buffer=nb;b.type='bandpass';b.frequency.value=f;b.Q.value=1.1;env2(g,t,d,v,a);q.connect(b);b.connect(g);g.connect(to);q.start(t,random()*2);q.stop(t+d+.05)};
+const rr=(a,b)=>a+random()*(b-a);
+const noise={
+ [EV.EATEN]:(c,t)=>{hiss(c,t,rr(1800,2600),.22,.5);osc(c,t+.05,'sine',[130,48],.2,.6);osc(c,t+.02,'sine',[rr(1900,2300),2700,1500],.12,.12)},
+ [EV.ESCAPED]:(c,t)=>{hiss(c,t,3000,.12,.22);const f=rr(850,1150);osc(c,t+.12,'sawtooth',[f,f*1.35,f*1.1],rr(.25,.42),.34,{am:rr(17,23),bp:1700})},
+ [EV.POX]:(c,t)=>{hiss(c,t,620,.34,.4,.12);osc(c,t,'sine',[620,330],.42,.08,{a:.1})},
+ [EV.BORN]:(c,t)=>{const f=rr(2300,3100);osc(c,t,'sine',[f,f*1.2],.06,.07);osc(c,t+.09,'sine',[f*1.1,f*1.3],.05,.06)}};
+/* a few voices per generation, the nearest first, quieter when you are high above */
+const hearTick=()=>{if(!sound||!A||A.state!=='running')return;const q=[],R2=min(16,dist*.7+3);
+ for(let i=0;i<N;i++){const e=ev[i];if(!noise[e]||e===EV.BORN&&random()>.03)continue;let c=i%W-md(tx,W),r=((i/W)|0)-md(tz,H);if(c>W/2)c-=W;if(c<-W/2)c+=W;if(r>H/2)r-=H;if(r<-H/2)r+=H;const d=hypot(c,r);if(d<R2)q.push([d*rr(.6,1.4),e,c,r,d])}
+ q.sort((a,b)=>a[0]-b[0]);const n=gps>8?1:gps>4?2:4,lift=1-.75*ss(10,44,dist);
+ q.slice(0,n).forEach(([,e,c,r,d],k)=>noise[e](chan((c*cos(az)-r*sin(az))/R2,lift*(1-.7*d/R2)),A.currentTime+.01+k*rr(.04,.12)/max(1,gps/2)))};
+const bird=()=>{const c=chan(rr(-.8,.8),rr(.05,.16)),t=A.currentTime+.02,k=random(),f=rr(2600,4200);
+ if(k<.35)for(let i=0,n=3+floor(random()*4);i<n;i++)osc(c,t+i*.17,'sine',i%2?[f*.82,f*.8]:[f,f*1.02],.12,.5);
+ else if(k<.7)for(let i=0;i<9;i++)osc(c,t+i*.055,'sine',[f*(1+.03*i),f*1.25],.045,.4);
+ else{osc(c,t,'sine',[f*.6,f*.72,f*.55],.34,.5,{a:.05});osc(c,t+.42,'sine',[f*.7,f*.95,f*.62],.4,.45,{a:.05})}};
+const ambience=t=>{if(!sound||!A||A.state!=='running')return;wind.gain.setTargetAtTime((.05+.17*(1-mood))*(.7+.5*sin(t*.31)*sin(t*.17+1)),A.currentTime,.6);
+ if(A.currentTime>nextBird){nextBird=A.currentTime+rr(.5,2.2)/max(.06,mood*mood);if(mood>.12)bird()}};
+const hush=()=>{if(A)sound&&raf&&!document.hidden?A.resume():A.suspend()};
+document.addEventListener('visibilitychange',hush);
+
 /* ================= running ================= */
 let playing=false,gps=1.4,acc=0,last=0,raf=0,slow=0,cntF=0;
 const setG=v=>{gps=v;$('sp').value=round(Math.log(v/.4)/Math.log(75)*100);$('spv').textContent=(v<10?v.toFixed(1):round(v))+' gen/s'};
 const setPlay=p=>{playing=p;$('play').textContent=p?'Pause':'Play';acc=0;wake(1500)};
 /* paused and settled: no frames at all, until something moves */
-const wake=ms=>{awake=max(awake,performance.now()+ms);if(!raf&&!window.__still){last=0;raf=requestAnimationFrame(loop)}};
+const wake=ms=>{awake=max(awake,performance.now()+ms);if(!raf&&!window.__still){last=0;raf=requestAnimationFrame(loop);hush()}};
 const loop=n=>{const dt=last?min(.1,(n-last)/1000):.016,raw=last?(n-last)/1000:0;last=n;clock+=dt;if(playing){acc+=dt*gps;let q=0;while(acc>=1&&q++<4){acc--;step();tell()}if(acc>1)acc=0}
- place(dt);draw(dt);if(cntF%6===0&&(abs(txT-tx)+abs(tzT-tz)>.02||abs(distT-dist)>.05))drawMap();
+ place(dt);draw(dt);ambience(U.t.value);if(cntF%6===0&&(abs(txT-tx)+abs(tzT-tz)>.02||abs(distT-dist)>.05))drawMap();
  if(raw&&raw<.3){slow+=raw;if(++cntF%50===0){if(slow/50>.037&&dpr>1){dpr=max(1,dpr*.85);R.setPixelRatio(dpr);size()}slow=0}}
- raf=playing||n<awake?requestAnimationFrame(loop):0};
+ raf=playing||n<awake?requestAnimationFrame(loop):0;if(!raf)hush()};
 
 /* the write-up, acted out: same rules, fixed seeds, nothing staged but the release */
 let tale=null;const TALE=[
@@ -355,6 +391,7 @@ for(const[k,,,,m]of SL)$('s_'+k).oninput=e=>{stopTale();const z=P.terrain>0;P[k]
 $('mate').onchange=e=>P.mate=e.target.checked;
 $('sym').onclick=()=>{P.evadeRed=P.evadeGrey;sync();$('msg').textContent='Reds now dodge no better than greys.'};
 $('cure').onclick=()=>{infected.fill(0);hist.pop();count();wake(300)};
+$('snd').onclick=()=>{sound=!sound;try{if(!A)audio();wake(1500);hush()}catch(e){sound=false}$('snd').textContent=sound?'Sound off':'Sound on';$('snd').setAttribute('aria-pressed',sound)};
 const seed=()=>(random()*0x100000000)>>>0;
 $('nrun').onclick=()=>{stopTale();boardSeed=seed();newBoard();wake(800);$('msg').textContent='New run.'};
 $('nwood').onclick=()=>{stopTale();woodSeed=seed();newWood();drawMap();wake(800);$('msg').textContent='New woods.'};
@@ -383,7 +420,7 @@ addEventListener('keydown',e=>{if($('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.
  e.preventDefault();txT+=cos(az)*a+sin(az)*b;tzT+=-sin(az)*a+cos(az)*b;wake(900)});
 
 alloc();newWood();newBoard();sync();setG(1.4);
-window.wood={tell:()=>tell(),mood:v=>{mood=v},step,draw,place,load,setup,relMart,relRed,pox,travel,info:R.info,cnt,TALE,tick:d=>{clock+=d},get gen(){return gen},get s(){return{grid,energy,infected,ev,W,H}},look:(x,z,d,a)=>{tx=txT=x;tz=tzT=z;dist=distT=d;if(a!==undefined)az=azT=a},setPlay,get raf(){return raf}};
+window.wood={sfx:k=>k===0?bird():noise[k](chan(0,.7),A.currentTime+.02),tell:()=>tell(),mood:v=>{mood=v},step,draw,place,load,setup,relMart,relRed,pox,travel,info:R.info,cnt,TALE,tick:d=>{clock+=d},get gen(){return gen},get s(){return{grid,energy,infected,ev,W,H}},look:(x,z,d,a)=>{tx=txT=x;tz=tzT=z;dist=distT=d;if(a!==undefined)az=azT=a},setPlay,get raf(){return raf}};
 size();const ro=new ResizeObserver(size);ro.observe(cv);
 $('err').hidden=true;
 if(!window.__still){if(calm)wake(600);else setPlay(true);say('Drag to travel, scroll or pinch to zoom, tap an animal to meet it.',7000)}
