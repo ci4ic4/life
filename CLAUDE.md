@@ -26,6 +26,7 @@ Newer simulations separate pure simulation math from the page:
 | `life-conveyor-core.js` | `life-conveyor.html` | `life-conveyor-core.test.js` |
 | `life-star-core.js` | `life-star.html` | `life-star-core.test.js` |
 | `life-cube-core.js` | `life-cube.html` | `life-cube-core.test.js` |
+| `life-woodland-core.js` | `life-woodland.html` | `life-woodland-core.test.js` |
 
 Cores are UMD-lite: they work as both a `<script src>` global and a Node `require()`. This is what makes the logic testable at all — the browser has no test runner here. **Any new simulation should follow this split.** `life-torus.html` and `life-evolve.html` predate it and keep their rules inline.
 
@@ -54,6 +55,7 @@ No `package.json`, no lint config. `node --test` auto-discovers `*.test.js`.
 - `life-conveyor.html` + `-core.js` — workers assembling products from parts on parallel belts. Ported from a Python interview assignment (`~/source/cl01`). 2D canvas, no Three.js, no CDN dependency.
 - `life-star.html` + `-core.js` — four stars (0.5–25 M☉) on one clock: Lane-Emden structure, pp and CNO burning, adaptive timesteps. 2D canvas cross-section plus HR track, no Three.js.
 - `life-cube.html` + `-core.js` — port of github.com/smolkaj/eigencube. 26 cubelets as interned 3×3 integer rotation matrices; Rodrigues `M(v,θ)` gives both the quarter turns and the animation frames. The solver runs in a Blob Worker built from `LifeCube.factory.toString()`, so it works from `file://`. Fixes eigencube.py's move labels (its "clockwise" R, D, B are R′, D′, B′). The test's parity fixture holds states scrambled by eigencube.py itself.
+- `life-woodland.html` + `-core.js` — a 3D woodland view of `life-ecology`, on the unchanged `life-ecology-core.js`. The core only observes: it infers births, hunts and deaths by comparing boards, using a copy of the engine's `prio()`. Seeds must replay exactly as in `life-ecology.html`. Three.js as an ES module from jsDelivr. Read `docs/life-woodland-handover.md` before changing it.
 - `life-gpu.js` — browser-only `LifeGPU.create(renderer, cfg)`: shared WebGL2 harness (ping-pong compute + colour pass into a render target, on-demand readback). Each sim supplies its own rule/colour fragment shaders and CPU↔texture packing callbacks. **Used by the three CA sims only** — ecology and conveyor are CPU. Each has a boot-time `gpuSelfTest()` asserting the GPU step matches the CPU reference exactly (evolve/torus directly; stochastic at the deterministic limit σ→0). GPU caps grids at 2048², CPU fallback at 300². `life-torus` reads back every generation because loop detection needs the exact state; the other two throttle.
 - `crates/` — the Rust workspace: `life-core` (pure math, dependency-free, RNG injected as a closure so it stays wasm-ready), `life-gpu` (wgpu compute), `life-render` (torus mesh, camera, picking), `life-app` (winit + egui). `life-core::ecology` is a port of `life-ecology-core.js`, which stays the reference; `tests/ecology_parity.rs` replays a seeded run against counts generated from the JS and is what keeps the two from drifting.
 - `deploy/` — nginx config and notes for the o2 host. Not served.
