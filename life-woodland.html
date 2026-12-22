@@ -336,21 +336,24 @@ const osc=(to,t,ty,fs,d,v,o={})=>{const q=A.createOscillator(),g=A.createGain();
 const hiss=(to,t,f,d,v,a=.02)=>{const q=A.createBufferSource(),b=A.createBiquadFilter(),g=A.createGain();q.buffer=nb;b.type='bandpass';b.frequency.value=f;b.Q.value=1.1;env2(g,t,d,v,a);q.connect(b);b.connect(g);g.connect(to);q.start(t,random()*2);q.stop(t+d+.05)};
 const rr=(a,b)=>a+random()*(b-a);
 const noise={
- [EV.EATEN]:(c,t)=>{hiss(c,t,rr(1800,2600),.22,.5);osc(c,t+.05,'sine',[130,48],.2,.6);osc(c,t+.02,'sine',[rr(1900,2300),2700,1500],.12,.12)},
- [EV.ESCAPED]:(c,t)=>{hiss(c,t,3000,.12,.22);const f=rr(850,1150);osc(c,t+.12,'sawtooth',[f,f*1.35,f*1.1],rr(.25,.42),.34,{am:rr(17,23),bp:1700})},
+ [EV.EATEN]:(c,t)=>{hiss(c,t,rr(1800,2600),.22,.5);osc(c,t+.05,'triangle',[210,85],.16,.7);osc(c,t+.02,'sine',[rr(1900,2300),2700,1500],.12,.12)},
+ [EV.ESCAPED]:(c,t)=>{hiss(c,t,3000,.12,.22);const f=rr(700,1300),n=1+floor(random()*3);for(let i=0;i<n;i++)osc(c,t+.12+i*rr(.2,.3),'sawtooth',[f,f*rr(1.15,1.45),f*rr(.9,1.1)],rr(.1,.32),.34,{am:rr(14,26),bp:rr(1400,2100)})},
  [EV.POX]:(c,t)=>{hiss(c,t,620,.34,.4,.12);osc(c,t,'sine',[620,330],.42,.08,{a:.1})},
  [EV.BORN]:(c,t)=>{const f=rr(2300,3100);osc(c,t,'sine',[f,f*1.2],.06,.07);osc(c,t+.09,'sine',[f*1.1,f*1.3],.05,.06)}};
-/* a few voices per generation, the nearest first, quieter when you are high above */
+/* nearest first, quieter when you are high above. Each kind of sound has its own pause in
+   seconds, so a fast run stays as sparse as a slow one, and random delays hide the tick */
+const PAUSE={[EV.EATEN]:[.7,2],[EV.ESCAPED]:[2.2,5.5],[EV.POX]:[.9,2.4],[EV.BORN]:[1.2,4]},free={};
 const hearTick=()=>{if(!sound||!A||A.state!=='running')return;const q=[],R2=min(16,dist*.7+3);
  for(let i=0;i<N;i++){const e=ev[i];if(!noise[e]||e===EV.BORN&&random()>.03)continue;let c=i%W-md(tx,W),r=((i/W)|0)-md(tz,H);if(c>W/2)c-=W;if(c<-W/2)c+=W;if(r>H/2)r-=H;if(r<-H/2)r+=H;const d=hypot(c,r);if(d<R2)q.push([d*rr(.6,1.4),e,c,r,d])}
- q.sort((a,b)=>a[0]-b[0]);const n=gps>8?1:gps>4?2:4,lift=1-.75*ss(10,44,dist);
- q.slice(0,n).forEach(([,e,c,r,d],k)=>noise[e](chan((c*cos(az)-r*sin(az))/R2,lift*(1-.7*d/R2)),A.currentTime+.01+k*rr(.04,.12)/max(1,gps/2)))};
-const bird=()=>{const c=chan(rr(-.8,.8),rr(.05,.16)),t=A.currentTime+.02,k=random(),f=rr(2600,4200);
+ q.sort((a,b)=>a[0]-b[0]);const lift=1-.75*ss(10,44,dist),t=A.currentTime;
+ for(const[,e,c,r,d]of q){if(t<(free[e]||0))continue;free[e]=t+rr(...PAUSE[e]);
+  noise[e](chan((c*cos(az)-r*sin(az))/R2,lift*(1-.6*d/R2)*(e===EV.ESCAPED?.75-.3*mood:1)),t+.01+random()*min(.5,.6/gps))}};
+const bird=()=>{const c=chan(rr(-.8,.8),rr(.12,.34)),t=A.currentTime+.02,k=random(),f=rr(2600,4200);
  if(k<.35)for(let i=0,n=3+floor(random()*4);i<n;i++)osc(c,t+i*.17,'sine',i%2?[f*.82,f*.8]:[f,f*1.02],.12,.5);
  else if(k<.7)for(let i=0;i<9;i++)osc(c,t+i*.055,'sine',[f*(1+.03*i),f*1.25],.045,.4);
  else{osc(c,t,'sine',[f*.6,f*.72,f*.55],.34,.5,{a:.05});osc(c,t+.42,'sine',[f*.7,f*.95,f*.62],.4,.45,{a:.05})}};
 const ambience=t=>{if(!sound||!A||A.state!=='running')return;wind.gain.setTargetAtTime((.05+.17*(1-mood))*(.7+.5*sin(t*.31)*sin(t*.17+1)),A.currentTime,.6);
- if(A.currentTime>nextBird){nextBird=A.currentTime+rr(.5,2.2)/max(.06,mood*mood);if(mood>.12)bird()}};
+ if(A.currentTime>nextBird){nextBird=A.currentTime+rr(.35,1.5)/max(.06,mood*mood);if(mood>.12)bird()}};
 const hush=()=>{if(A)sound&&raf&&!document.hidden?A.resume():A.suspend()};
 document.addEventListener('visibilitychange',hush);
 
@@ -420,7 +423,7 @@ addEventListener('keydown',e=>{if($('dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.
  e.preventDefault();txT+=cos(az)*a+sin(az)*b;tzT+=-sin(az)*a+cos(az)*b;wake(900)});
 
 alloc();newWood();newBoard();sync();setG(1.4);
-window.wood={sfx:k=>k===0?bird():noise[k](chan(0,.7),A.currentTime+.02),tell:()=>tell(),mood:v=>{mood=v},step,draw,place,load,setup,relMart,relRed,pox,travel,info:R.info,cnt,TALE,tick:d=>{clock+=d},get gen(){return gen},get s(){return{grid,energy,infected,ev,W,H}},look:(x,z,d,a)=>{tx=txT=x;tz=tzT=z;dist=distT=d;if(a!==undefined)az=azT=a},setPlay,get raf(){return raf}};
+window.wood={hear:()=>hearTick(),amb:()=>ambience(U.t.value),setG,sfx:k=>k===0?bird():noise[k](chan(0,.7),A.currentTime+.02),tell:()=>tell(),mood:v=>{mood=v},step,draw,place,load,setup,relMart,relRed,pox,travel,info:R.info,cnt,TALE,tick:d=>{clock+=d},get gen(){return gen},get s(){return{grid,energy,infected,ev,W,H}},look:(x,z,d,a)=>{tx=txT=x;tz=tzT=z;dist=distT=d;if(a!==undefined)az=azT=a},setPlay,get raf(){return raf}};
 size();const ro=new ResizeObserver(size);ro.observe(cv);
 $('err').hidden=true;
 if(!window.__still){if(calm)wake(600);else setPlay(true);say('Drag to travel, scroll or pinch to zoom, tap an animal to meet it.',7000)}
