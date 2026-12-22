@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const { stepEcology, STATES } = require('./life-ecology-core.js');
-const { EV, mulberry32, makeTerrain, observe } = require('./life-woodland-core.js');
+const { EV, mulberry32, makeTerrain, newGrid, releaseMartens, releaseReds, seedPox, observe } = require('./life-woodland-core.js');
 
 const PARAMS = { betaRed: 0.10, betaGrey: 0.14, sigma: 0.92, delta: 1, g: 3, eBreed: 10, e0: 5, breedCost: 5,
   eCap: 15, mu: 0.5, evadeRed: 0.9, evadeGrey: 0.05, forage: 2, mate: true, mortality: 0.005,
@@ -73,3 +73,44 @@ test('observing does not disturb a run', () => {
     for (const v of b.grid) h = (Math.imul(h, 31) + v) | 0; }); return h; };
   assert.strictEqual(sum(true), sum(false));
 });
+
+// life-ecology.html keeps its seeding code inline, so the test runs that section of
+// the page itself. A renamed section comment or function fails the test, never skips it.
+function ecologyPage(cols, rows, boardSeed, terrainSeed) {
+  const html = fs.readFileSync(path.join(__dirname, 'life-ecology.html'), 'utf8');
+  const from = html.indexOf('// ---- grid / simulation'), to = html.indexOf('// ---- status');
+  assert.ok(from > 0 && to > from, 'section comments moved in life-ecology.html: update this slice');
+  const code = html.slice(from, to);
+  for (const name of ['mulberry32', 'step', 'randomize', 'generateTerrain', 'releaseGroup', 'seedMartens', 'seedReds', 'seedPox'])
+    assert.ok(code.includes(`function ${name}(`), `function ${name}() not found in life-ecology.html: update this test to match the page`);
+  const el = { value: '30' };
+  return vm.runInNewContext(`${code}
+    const popHist = [];
+    COLS = ${cols}; ROWS = ${rows}; boardSeed = ${boardSeed}; terrainSeed = ${terrainSeed};
+    grid = new Uint8Array(COLS * ROWS); env = params.env = new Float32Array(COLS * ROWS);
+    generateTerrain(); randomize();
+    ({ step, seedMartens, seedReds, seedPox, params, releaseSize, get s() { return { grid, energy, infected }; } })`,
+    { LifeEco: { STATES, stepEcology }, document: { getElementById: () => el }, paint() {}, updateStatus() {} });
+}
+
+for (const [C, R, seed, wood] of [[60, 30, 14, 114], [80, 40, 7, 8]])
+  test(`a ${C} x ${R} seed replays exactly as in life-ecology.html`, () => {
+    const page = ecologyPage(C, R, seed, wood), rng = mulberry32(seed), env = makeTerrain(C, R, wood), N = C * R;
+    const params = { ...page.params, env }, size = page.releaseSize;
+    let s = { grid: newGrid(N, 0.3, rng), energy: new Float32Array(N), infected: new Uint8Array(N) };
+    const same = when => { for (const k of ['grid', 'energy', 'infected']) {
+      assert.strictEqual(s[k].length, page.s[k].length);
+      const i = s[k].findIndex((v, j) => v !== page.s[k][j]);
+      assert.strictEqual(i, -1, `${k} differs ${when}, first at cell ${i}`);
+    } };
+    assert.strictEqual(env.findIndex((v, i) => v !== page.params.env[i]), -1, 'terrain differs');
+    same('on the new board');
+    for (let gen = 0; gen < 400; gen++) {
+      if (gen === 100) { page.seedMartens(); releaseMartens(s, C, R, size, params.e0, rng); same('after martens'); }
+      if (gen === 200) { page.seedPox(); assert.ok(seedPox(s, rng) >= 0, 'no greys left to infect'); same('after pox'); }
+      if (gen === 300) { page.seedReds(); releaseReds(s, C, R, size, rng); same('after reds'); }
+      page.step();
+      s = stepEcology(s.grid, s.energy, s.infected, C, R, 'straight', 'straight', { ...params, gen }, rng);
+      same(`after generation ${gen}`);
+    }
+  });

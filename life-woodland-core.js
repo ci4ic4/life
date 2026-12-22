@@ -40,6 +40,41 @@
     return env;
   }
 
+  // Board recipes. The order of rng() calls is the contract: the replay test runs
+  // these against the originals in life-ecology.html. `s` is { grid, energy, infected }.
+  function newGrid(N, dens, rng) {
+    const grid = new Uint8Array(N);
+    for (let i = 0; i < N; i++) grid[i] = rng() < dens ? (rng() < 0.5 ? RED : GREY) : EMPTY;
+    return grid;
+  }
+  // Drops a compact group at one random site and returns that site as [c, r].
+  function release(s, COLS, ROWS, size, species, energy, rng) {
+    const c0 = (rng() * COLS) | 0, r0 = (rng() * ROWS) | 0, md = (a, n) => ((a % n) + n) % n;
+    for (let rad = 0, placed = 0; placed < size && rad < Math.max(COLS, ROWS); rad++)
+      for (let dr = -rad; dr <= rad && placed < size; dr++)
+        for (let dc = -rad; dc <= rad && placed < size; dc++) {
+          if (Math.max(Math.abs(dr), Math.abs(dc)) !== rad) continue;   // just this ring
+          const i = md(r0 + dr, ROWS) * COLS + md(c0 + dc, COLS);
+          if (s.grid[i] === species) continue;
+          s.grid[i] = species; s.energy[i] = energy; placed++;
+          if (species === RED) s.infected[i] = 0;
+        }
+    return [c0, r0];
+  }
+  const releaseMartens = (s, COLS, ROWS, size, e0, rng) => release(s, COLS, ROWS, size, MARTEN, e0 + 3, rng);
+  const releaseReds = (s, COLS, ROWS, size, rng) => release(s, COLS, ROWS, size, RED, 0, rng);
+  // Infects up to 20 healthy greys. Returns the first one's cell, or -1 if there are none.
+  function seedPox(s, rng) {
+    const greys = [];
+    for (let i = 0; i < s.grid.length; i++) if (s.grid[i] === GREY && !s.infected[i]) greys.push(i);
+    let first = -1;
+    for (let n = 0; n < 20 && greys.length; n++) {
+      const i = greys.splice((rng() * greys.length) | 0, 1)[0];
+      s.infected[i] = 1; if (first < 0) first = i;
+    }
+    return first;
+  }
+
   // Same mixing function as stepEcology's prio(); the parity test guards the copy.
   function prio(mIdx, pIdx, gen) {
     let h = (Math.imul(mIdx + 1, 1973) ^ Math.imul(pIdx + 1, 9277) ^ Math.imul(gen + 1, 26699)) >>> 0;
@@ -105,5 +140,5 @@
     }
     return { ev, dc, dr };
   }
-  return { EV, mulberry32, makeTerrain, observe };
+  return { EV, mulberry32, makeTerrain, newGrid, releaseMartens, releaseReds, seedPox, observe };
 });

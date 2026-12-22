@@ -109,7 +109,7 @@ textarea,select{width:100%;background:#0f1a14;border:1px solid var(--line);borde
 <script type="module">
 import * as T from 'three';
 const $=i=>document.getElementById(i),{sin,cos,PI,abs,min,max,floor,hypot,exp,random,round}=Math;
-const {EV,mulberry32,makeTerrain,observe}=LifeWood,{stepEcology}=LifeEco,RED=1,GREY=2,MART=3;
+const {EV,mulberry32,makeTerrain,newGrid,releaseMartens,releaseReds,seedPox,observe}=LifeWood,{stepEcology}=LifeEco,RED=1,GREY=2,MART=3;
 const mix=(a,b,t)=>a+(b-a)*t,sat=x=>max(0,min(1,x)),ss=(a,b,x)=>{x=sat((x-a)/(b-a));return x*x*(3-2*x)},md=(a,n)=>((a%n)+n)%n;
 const h=(x,y,z)=>{const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-floor(s)};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,phone=matchMedia('(pointer:coarse)').matches;
@@ -120,8 +120,7 @@ const P={betaRed:.10,betaGrey:.14,sigma:.92,delta:1,g:3,eBreed:10,e0:5,breedCost
 let ev,dc,dr,was,wasInf,wasE,hist=[],marks=[],N=0;
 const alloc=()=>{N=W*H;grid=new Uint8Array(N);energy=new Float32Array(N);infected=new Uint8Array(N);age=new Uint8Array(N);quiet()};
 const quiet=()=>{ev=new Uint8Array(N);dc=new Int8Array(N);dr=new Int8Array(N);was=grid;wasInf=infected;wasE=energy};
-const newBoard=()=>{rng=mulberry32(boardSeed>>>0);energy=new Float32Array(N);infected=new Uint8Array(N);grid=new Uint8Array(N);
- for(let i=0;i<N;i++)grid[i]=rng()<dens?(rng()<.5?RED:GREY):0;age.fill(20);gen=0;hist=[];marks=[];quiet();count()};
+const newBoard=()=>{rng=mulberry32(boardSeed>>>0);energy=new Float32Array(N);infected=new Uint8Array(N);grid=newGrid(N,dens,rng);age.fill(20);gen=0;hist=[];marks=[];quiet();count()};
 const newWood=()=>{P.env=env=makeTerrain(W,H,woodSeed);plant()};
 const cnt={r:0,g:0,m:0,p:0};
 const count=()=>{cnt.r=cnt.g=cnt.m=cnt.p=0;for(let i=0;i<N;i++){const v=grid[i];if(v===RED)cnt.r++;else if(v===GREY)cnt.g++;else if(v===MART)cnt.m++;if(infected[i]&&(v===RED||v===GREY))cnt.p++}
@@ -129,13 +128,11 @@ const count=()=>{cnt.r=cnt.g=cnt.m=cnt.p=0;for(let i=0;i<N;i++){const v=grid[i];
 const step=()=>{P.gen=gen;const a={grid,energy,infected},b=stepEcology(grid,energy,infected,W,H,'straight','straight',P,rng),o=observe(a,b,W,H,P,gen);
  was=grid;wasInf=infected;wasE=energy;({grid,energy,infected}=b);({ev,dc,dr}=o);
  for(let i=0;i<N;i++)age[i]=ev[i]===EV.BORN?0:min(20,age[i]+1);gen++;tickAt=clock;puffed=false;count()};
-const release=fill=>{const c0=(rng()*W)|0,r0=(rng()*H)|0;let n=0;
- for(let q=0;n<releaseSize&&q<max(W,H);q++)for(let y=-q;y<=q&&n<releaseSize;y++)for(let x=-q;x<=q&&n<releaseSize;x++){if(max(abs(y),abs(x))!==q)continue;if(fill(md(r0+y,H)*W+md(c0+x,W)))n++}
- age.fill(20);quiet();hist.pop();count();return[c0,r0]};
-const relMart=()=>{const s=release(i=>grid[i]!==MART&&(grid[i]=MART,energy[i]=P.e0+3,true));marks.push([hist.length-1,'m']);return s};
-const relRed=()=>{const s=release(i=>grid[i]!==RED&&(grid[i]=RED,energy[i]=0,infected[i]=0,true));marks.push([hist.length-1,'r']);return s};
-const pox=()=>{const q=[];for(let i=0;i<N;i++)if(grid[i]===GREY&&!infected[i])q.push(i);if(!q.length)return null;let f=null;
- for(let n=0;n<20&&q.length;n++){const i=q.splice((rng()*q.length)|0,1)[0];infected[i]=1;f??=i}hist.pop();count();marks.push([hist.length-1,'p']);return[f%W,(f/W)|0]};
+const placed=(m,c,r)=>{hist.pop();count();marks.push([hist.length-1,m]);return[c,r]};
+const release=(m,at)=>{age.fill(20);quiet();return placed(m,...at)};
+const relMart=()=>release('m',releaseMartens({grid,energy,infected},W,H,releaseSize,P.e0,rng));
+const relRed=()=>release('r',releaseReds({grid,energy,infected},W,H,releaseSize,rng));
+const pox=()=>{const f=seedPox({grid,energy,infected},rng);return f<0?null:placed('p',f%W,(f/W)|0)};
 
 /* ================= renderer ================= */
 const cv=$('c');let R;
