@@ -41,6 +41,11 @@ for (const size of [12, 25]) {
   });
 }
 
+test('no made-up sizes between the last of the fireball and what is left', () => {
+  for (const [name, s] of Object.entries(all)) for (let t = 65.02; t <= s.DURATION; t += 0.02)
+    near(s.at(t).R, name === '25 collapse' ? M.R_BH : M.R_NS, 1e-6, `${name} at ${t}`);
+});
+
 test('the black hole is as wide as its mass demands', () => near(2 * 1.477 * 8.25 / 6.957e5, M.R_BH, 0.01, 'horizon'));
 
 test('endings agree until the collapse, then part', () => {

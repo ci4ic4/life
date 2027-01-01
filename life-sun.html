@@ -557,7 +557,7 @@ function drawRace(q) {
   const top = rows ? 190 : 0, left = low && !rows ? 330 : 0, n = q.stars.length;
   const w = rows ? W : (W - left) / n, h = rows ? (bottom - top) / n : bottom;
   q.stars.forEach((star, i) => {
-    const s = star.s, size = rows ? h * 0.62 : Math.min(w / 2, low ? bottom * 0.42 : bottom * 0.36);
+    const s = star.s, size = rows ? h * 0.76 : Math.min(w / 2, low ? bottom * 0.42 : bottom * 0.36);
     const x = rows ? W * 0.3 : left + w * (i + 0.5), y = rows ? top + h * (i + 0.5) : bottom * (low ? 0.4 : 0.56);
     // neighbours share an edge; the outer ones run to the screen's
     const rect = rows ? [0, i ? top + h * i : 0, W, i < n - 1 ? top + h * (i + 1) : H] : [i ? left + w * i : 0, 0, i < n - 1 ? left + w * (i + 1) : W, H];
@@ -567,7 +567,7 @@ function drawRace(q) {
     const line = (text, dy, font, colour) => { over.font = font + ' system-ui,sans-serif'; over.strokeText(text, lx, ly + dy); over.fillStyle = colour; over.fillText(text, lx, ly + dy); };
     line(star.name, 0, '650 16px', '#f2e9dd');
     line(star.story.CHAPTERS[s.chapter].name, 19, '13px', '#ffb454');
-    if (!low) line(s.R < 1e-3 ? Math.round(s.R * 2 * 695700) + ' km wide' : fmt(s.R) + ' × Sun\'s width today', 36, '12px', '#a99c8c');
+    if (!low) line(s.R < 1e-3 ? (s.nebA > 0.1 ? 'Star inside: ' : '') + Math.round(s.R * 2 * 695700) + ' km wide' : fmt(s.R) + ' × Sun\'s width today', 36, '12px', '#a99c8c');
   });
 }
 function draw() {

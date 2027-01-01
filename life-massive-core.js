@@ -116,6 +116,8 @@
       [58,   .10,            P * .65,  7200,   m - .15 * (m - ns), P * 1.15, 1],
       [62,   boom.end,       P,        boom.teff, m - .5 * (m - ns), P * 1.6, 1],  // months of steady light
       [65,   3,              200,      9000,   ns + .9,       P * 1.6,     1],   // the gas turns transparent
+      // From here the star is the neutron star. A step, not a glide: nothing was ever in between.
+      [65.01, 3.01,          R_NS,     1e6,    ns,            P * 1.6,     1],
       [67,   50,             R_NS,     1e6,    ns,            P * 1.6,     1],
       [70.5, 900,            R_NS,     1e6,    ns,            P * 1.6,     1],
       [74,   1000,           R_NS,     1e6,    ns,            5.5e-5,      1],
@@ -125,6 +127,7 @@
       [58,   .30,    3000, 3000, 15,   4500,   1],   // the loosened envelope drifts off
       [62,   1,      3700, 2200, hole, 4800,   .55],
       [65,   2,      3700, 1500, hole, 4800,   0],
+      [65.01, 2.01,  R_BH, 1500, hole, 4800,   0],
       [67,   10,     R_BH, 1500, hole, 4800,   0],
       [71,   1000,   R_BH, 1500, hole, 1.9e-4, 0],
       [82,   1000.1, R_BH, 1500, hole, 1.9e-4, 0],
