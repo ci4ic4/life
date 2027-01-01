@@ -74,7 +74,7 @@
 
 <section id="story">
   <h1 id="title">The life of a star</h1>
-  <div id="pick"><button data-star="sun">The Sun</button><button data-star="25">25 times the Sun</button></div>
+  <div id="pick"><button data-star="sun">The Sun</button><button data-star="12">12 Suns</button><button data-star="25">25 Suns</button></div>
   <h2 id="chapter"></h2>
   <p id="text"></p>
   <p id="event" role="status"></p>
@@ -111,11 +111,12 @@
   <p>The hydrogen turning to helium in the cutaway is output from <a href="life-star.html">the star model</a>, stretched to fit the real Sun's lifetime.</p>
   <h3>The Sun: estimated</h3>
   <p>Birth, the climbs between those eight points, and the white dwarf's cooling follow textbook behaviour. The exact values in between are not computed.</p>
-  <h3>25 times the Sun</h3>
-  <p>How long each fuel lasts, and the mass at the end, come from <a href="https://arxiv.org/abs/astro-ph/0406552">Hirschi, Meynet &amp; Maeder (2004)</a>.
-  The final size and what is left behind come from <a href="https://arxiv.org/abs/1510.04643">Sukhbold et al. (2016)</a>.
-  The surface before that, the explosion and the fading are estimates of the right order.</p>
-  <p>Both endings are real possibilities. In the 2016 simulations a star of 25.0 Suns fails to explode, while one of 25.2 explodes. Nobody can yet say for certain which a given star will do.</p>
+  <h3>12 and 25 Suns</h3>
+  <p>How long each fuel lasts comes from <a href="https://arxiv.org/abs/astro-ph/0406552">Hirschi, Meynet &amp; Maeder (2004)</a>.
+  Their 12-Sun model stops after carbon, so its neon and oxygen times come from a spinning version of the same star, and its silicon time from a star of 15 Suns.
+  The final size and mass, what is left behind, and how bright the supernova gets come from <a href="https://arxiv.org/abs/1510.04643">Sukhbold et al. (2016)</a>.
+  The surface before that, and the moment-by-moment course of the explosion and the fading, are estimates.</p>
+  <p>The bigger star has two endings because both are real possibilities. In the 2016 simulations a star of 25.0 Suns fails to explode, while one of 25.2 explodes. Nobody can yet say for certain which a given star will do. The star of 12 Suns explodes.</p>
   <p>The countdown skips the short pauses between fuels. The neutron star really spins many times a second, and its beams would not be visible from the side.</p>
   <h3>Drawn for the eye</h3>
   <p>Time is not even: ten billion quiet years take 15 seconds, and a few thousand years of nebula take nearly as long.
@@ -131,7 +132,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const Sun = LifeSun;
-const STORY = { sun: Sun, explode: LifeMassive.story('explode'), collapse: LifeMassive.story('collapse') };
+const STORY = { sun: Sun, 12: LifeMassive.story(12), 25: LifeMassive.story(25), '25-fails': LifeMassive.story(25, 'collapse') };
 let S = Sun;                 // the story on screen
 
 // ---- shader: one full-screen quad, the star is an analytic sphere ------------
@@ -353,7 +354,7 @@ function resize() {
 // ---- state ---------------------------------------------------------------------
 let t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cutUser = null, cut = 0, last = performance.now(), clock = 0, shown = -1;
-if (location.hash) {                             // #star=explode&t=37 opens that story, paused at 37 s
+if (location.hash) {                             // #star=25&t=37 opens that story, paused at 37 s
   const h = new URLSearchParams(location.hash.slice(1));
   S = STORY[h.get('star')] || Sun;
   if (h.has('t')) { t = +h.get('t') || 0; playing = false; }
@@ -405,7 +406,7 @@ function drawOverlay(s, px) {
     over.globalAlpha = a; over.setLineDash([4, 5]); over.lineWidth = 1.5;
     over.strokeStyle = '#000000a0'; over.beginPath(); over.arc(cx, cy, r, 0, 7); over.stroke();
     over.strokeStyle = '#ffffffc0'; over.lineDashOffset = 4.5; over.stroke(); over.lineDashOffset = 0; over.setLineDash([]);
-    over.textAlign = 'center'; over.lineWidth = 3; over.strokeStyle = '#000000b0'; over.strokeText(g.name, cx, cy - r + 14);
+    over.textAlign = 'center'; over.lineJoin = 'round'; over.lineWidth = 3; over.strokeStyle = '#000000b0'; over.strokeText(g.name, cx, cy - r + 14);
     over.fillStyle = '#fff'; over.fillText(g.name, cx, cy - r + 14);
   }
   over.globalAlpha = 1;
@@ -430,16 +431,16 @@ function drawOverlay(s, px) {
 
 // ---- brightness against temperature ----------------------------------------------
 const track = (story, end) => Array.from({ length: Math.round(end * 5) + 1 }, (_, i) => story.at(i * 0.2));
-const SUN_PATH = track(Sun, Sun.DURATION), BIG_PATH = track(STORY.explode, LifeMassive.T_FALL);
+const SUN_PATH = track(Sun, Sun.DURATION), BIG_PATHS = { 12: track(STORY[12], LifeMassive.T_FALL), 25: track(STORY[25], LifeMassive.T_FALL) };
 const hx = (T) => 14 + 196 * (Math.log10(130000) - Math.log10(T)) / (Math.log10(130000) - Math.log10(2300));
 const hy = (L) => 22 + 150 * (5.8 - Math.log10(L)) / 10.5;
 function drawHR(s) {
   hr.clearRect(0, 0, 220, 200);
   hr.font = '12px system-ui,sans-serif'; hr.fillStyle = '#a99c8c'; hr.textAlign = 'left';
   hr.fillText('brighter ↑', 10, 12); hr.fillText('← hotter', 10, 192); hr.textAlign = 'right'; hr.fillText('cooler →', 212, 192);
-  const PATH = S.massive ? BIG_PATH : SUN_PATH;
+  const PATH = S.massive ? BIG_PATHS[S.size] : SUN_PATH;
   hr.lineWidth = 1.5; hr.strokeStyle = '#ffffff26';
-  for (const path of [SUN_PATH, BIG_PATH]) {
+  for (const path of [SUN_PATH, ...Object.values(BIG_PATHS)]) {
     hr.beginPath(); path.forEach((q, i) => i ? hr.lineTo(hx(q.teff), hy(q.L)) : hr.moveTo(hx(q.teff), hy(q.L))); hr.stroke();
   }
   for (let i = 1; i < PATH.length && PATH[i].t <= s.t; i++) {
@@ -550,16 +551,16 @@ $('cut').onclick = () => { cutUser = $('cut').getAttribute('aria-pressed') !== '
 function setStory(story) {
   S = story; shown = -1; layerKey = null; $('seek').max = S.DURATION; $('chapters').textContent = '';
   S.CHAPTERS.forEach(addChapter);
-  $('ending').hidden = !S.massive;
-  if (S.massive) $('ending').textContent = S.ending === 'explode' ? 'Ending: explodes' : 'Ending: fails';
-  document.querySelectorAll('#pick button').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.star === 'sun') === (S === Sun)));
+  $('ending').hidden = !S.forks;
+  if (S.forks) $('ending').textContent = S.ending === 'explode' ? 'Ending: explodes' : 'Ending: fails';
+  document.querySelectorAll('#pick button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.star === String(S.size || 'sun')));
 }
 document.querySelectorAll('#pick button').forEach((b) => { b.onclick = () => {
-  setStory(b.dataset.star === 'sun' ? Sun : STORY.explode); t = 0; cutUser = null; setPlaying(true);
+  setStory(STORY[b.dataset.star]); t = 0; cutUser = null; setPlaying(true);
 }; });
 // Same star, other fate. Past the fork, go back to where the two part.
 $('ending').onclick = () => {
-  setStory(STORY[S.ending === 'explode' ? 'collapse' : 'explode']);
+  setStory(STORY[S.ending === 'explode' ? '25-fails' : 25]);
   if (t > LifeMassive.T_FALL) { t = LifeMassive.T_FALL - 0.3; cutUser = null; setPlaying(true); }
 };
 function addChapter(c) {

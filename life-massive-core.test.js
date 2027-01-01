@@ -4,24 +4,44 @@ const Sun = require('./life-sun-core.js');
 const M = require('./life-massive-core.js');
 
 const near = (a, b, rel, msg) => assert.ok(Math.abs(a - b) <= rel * Math.abs(b), `${msg}: ${a} vs ${b}`);
-const both = { explode: M.story('explode'), collapse: M.story('collapse') };
+const both = { explode: M.story(25), collapse: M.story(25, 'collapse') };
+const all = { 12: M.story(12), 25: both.explode, '25 collapse': both.collapse };
 
-test('each fuel lasts as long as Hirschi et al. 2004, table 1 says', () => {
-  const lit = { He: 16.5, C: 28, Ne: 33, O: 37, Si: 41 }, s = both.explode, clock = (t) => s.at(t).clock;
-  near(clock(4) - clock(lit.He), 6.55e6, 1e-6, 'H');
-  near(clock(lit.He) - clock(lit.C), 6.85e5, 1e-6, 'He');
-  near(clock(lit.C) - clock(lit.Ne), 317, 1e-6, 'C');
-  near(clock(lit.Ne) - clock(lit.O), 0.882, 1e-6, 'Ne');
-  near(clock(lit.O) - clock(lit.Si), 0.318, 1e-6, 'O');
-  near(clock(lit.Si) * 365.25 * 24, 29.3, 0.01, 'Si, hours');
-});
+// Hirschi et al. 2004, tables 1 and 2: years per fuel. Starred in the core's
+// header: neon and oxygen at 12 are from the rotating model, silicon from 15.
+const YEARS = {
+  12: { H: 1.56e7, He: 2.08e6, C: 6.47e3, Ne: 1.138, O: 4.346, Si: 2.14e-2 },
+  25: { H: 6.55e6, He: 6.85e5, C: 3.17e2, Ne: 0.882, O: 0.318, Si: 3.34e-3 },
+};
+// Sukhbold et al. 2016: log final radius (cm), final mass, remnant matter, energy (1e51 erg).
+const DEATH = { 12: [13.65, 10.9, 1.53, 0.66], 25: [13.99, 16.0, 1.80, 1.19] };
 
-test('the star dies with the published size and mass', () => {
-  const s = both.explode.at(M.T_FALL);
-  near(Math.log10(s.R * 6.957e10), 13.99, 1e-3, 'log R/cm');
-  near(s.mass, 16.0, 0.01, 'final mass');
-  near(2 * 1.477 * 8.25 / 6.957e5, M.R_BH, 0.01, 'Schwarzschild radius');
-});
+for (const size of [12, 25]) {
+  const s = all[size], clock = (t) => s.at(t).clock;
+  test(`${size} Msun: each fuel lasts as long as published`, () => {
+    const fuels = Object.keys(M.LIT);
+    fuels.forEach((f, i) => {
+      const next = fuels[i + 1];
+      near(clock(M.LIT[f]) - (next ? clock(M.LIT[next]) : 0), YEARS[size][f], 1e-6, f);
+    });
+  });
+  test(`${size} Msun: dies with the published size and mass, leaves the published remnant`, () => {
+    const s0 = s.at(M.T_FALL), [logR, mass, matter] = DEATH[size], ns = s.at(99).mass;
+    assert.ok(Math.abs(Math.log10(s0.R * 6.957e10) - logR) < 0.005, 'log R');
+    near(s0.mass, mass, 0.01, 'final mass');
+    // binding energy of a neutron star, ~0.084 M^2 (Lattimer & Yahil 1989)
+    near(ns + 0.084 * ns * ns, matter, 0.02, 'matter in the neutron star');
+  });
+  test(`${size} Msun: supernova as bright and as long as the Popov scalings in Sukhbold et al.`, () => {
+    const [logR, mass, matter, E] = DEATH[size], M10 = (mass - matter) / 10, R500 = 10 ** logR / 6.957e10 / 500;
+    const erg = (t) => s.at(t).L * 3.828e33;
+    near(erg(60), 1.82e42 * E ** (5 / 6) * M10 ** -0.5 * R500 ** (2 / 3), 0.35, 'plateau');
+    near(clock(62) * 365.25, 96 * E ** (-1 / 6) * M10 ** 0.5 * R500 ** (1 / 6), 0.1, 'plateau days');
+    assert.ok(erg(M.T_BREAKOUT) > 2e43);
+  });
+}
+
+test('the black hole is as wide as its mass demands', () => near(2 * 1.477 * 8.25 / 6.957e5, M.R_BH, 0.01, 'horizon'));
 
 test('endings agree until the collapse, then part', () => {
   for (let t = 0; t <= 47; t += 0.25) {
@@ -34,13 +54,7 @@ test('endings agree until the collapse, then part', () => {
   near(both.collapse.at(99).mass, 8.25, 1e-9, 'black hole');
 });
 
-test('supernova light: a bright breakout, then a plateau near 1e42 erg/s', () => {
-  const erg = (t) => both.explode.at(t).L * 3.828e33;
-  assert.ok(erg(M.T_BREAKOUT) > 1e44);
-  for (const t of [58, 60, 62]) assert.ok(erg(t) > 4e41 && erg(t) < 3e42, `t=${t}: ${erg(t)}`);
-});
-
-for (const [name, s] of Object.entries(both)) {
+for (const [name, s] of Object.entries(all)) {
   test(`${name}: finite, in frame, layers nested, clock counts down then up`, () => {
     let prev = s.at(0);
     for (let t = 0.02; t <= s.DURATION; t += 0.02) {
