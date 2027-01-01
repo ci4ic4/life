@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Life of the Sun</title>
+<style>
+  /* tell Chrome the page is already dark, or auto-dark rewrites the whole palette */
+  :root { color-scheme:dark; --fg:#f2e9dd; --mute:#a99c8c; --accent:#ffb454; --line:#ffffff24; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:#030305; color:var(--fg); font:15px/1.5 system-ui,sans-serif; overflow:hidden; }
+  canvas.full { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #story { position:fixed; left:max(28px, env(safe-area-inset-left)); top:24px; width:min(330px, calc(100vw - 32px)); text-shadow:0 1px 8px #000, 0 0 2px #000; }
+  #text { margin:0; }
+  #title { margin:0 0 18px; color:var(--mute); font-size:13px; font-weight:500; }
+  #chapter { margin:0 0 6px; font-size:34px; line-height:1.1; font-weight:650; letter-spacing:-.5px; }
+  #event { margin:12px 0 0; min-height:24px; color:var(--accent); font-weight:600; opacity:0; transition:opacity .4s; }
+  #event.on { opacity:1; }
+  #layers { list-style:none; margin:16px 0 0; padding:0; font-size:13px; opacity:0; transition:opacity .4s; }
+  #layers.on { opacity:1; }
+  #layers li { display:flex; gap:8px; align-items:center; }
+  #layers i { width:11px; height:11px; border-radius:50%; flex:none; }
+  #hr { position:fixed; right:24px; top:24px; width:220px; height:200px; }
+  #deck { position:fixed; left:0; right:0; bottom:0; padding:28px 28px max(18px, env(safe-area-inset-bottom));
+          background:linear-gradient(#03030500, #030305d9 40%); }
+  #stats { display:flex; gap:8px 20px; flex-wrap:wrap; margin:0 0 12px; }
+  #stats div { min-width:128px; }
+  #stats dt { color:var(--mute); font-size:12px; }
+  #stats dd { margin:0; font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #chapters { display:flex; gap:3px; }
+  #chapters button { flex:1 1 0; min-width:0; padding:5px 2px; border:0; border-radius:0; background:none; color:var(--mute);
+          font-size:12px; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-top:2px solid var(--line); }
+  #chapters button.on { color:var(--fg); border-top-color:var(--accent); }
+  #seek { width:100%; margin:2px 0 10px; height:24px; accent-color:var(--accent); display:block; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; }
+  .row button { min-height:40px; padding:6px 16px; background:#ffffff14; border:1px solid var(--line); border-radius:8px; }
+  .row button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
+  #play { min-width:96px; background:var(--accent); border-color:var(--accent); color:#1b1002; font-weight:650; }
+  @media (hover:hover) { .row button:hover { border-color:var(--fg); } #chapters button:hover { color:var(--fg); } }
+  :focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  dialog { max-width:560px; max-height:82dvh; overflow-y:auto; background:#14110e; color:#d8cdbf; border:1px solid #473a2c; border-radius:12px; padding:20px 24px; }
+  dialog::backdrop { background:#000a; }
+  dialog h2 { margin:0 0 8px; font-size:20px; color:var(--fg); }
+  dialog h3 { margin:16px 0 2px; font-size:15px; color:var(--accent); }
+  dialog p { margin:4px 0; }
+  dialog a { color:#8fc0ff; }
+  @media (max-width:760px) {
+    #hr { display:none; }
+    #story { left:16px; top:max(14px, env(safe-area-inset-top)); }
+    #title { margin-bottom:6px; }
+    #chapter { font-size:26px; }
+    #story p { font-size:14px; line-height:1.4; }
+    #layers { display:none; }
+    #event { margin:6px 0 0; }
+    #deck { padding:20px 16px max(12px, env(safe-area-inset-bottom)); }
+    #stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px 8px; margin-bottom:8px; }
+    #stats div { min-width:0; }
+    #stats dd { font-size:15px; }
+    #chapters button { font-size:0; padding:5px 0; min-height:12px; }
+    .row button { flex:1; padding:6px 4px; }
+  }
+  @media (max-height:520px) { #layers, #hr { display:none; } #stats { margin-bottom:4px; } #title { display:none; }
+    #chapter { font-size:22px; } #story { top:10px; } #story p { font-size:13px; } #deck { padding-top:8px; } }
+</style>
+
+<canvas id="gl" class="full"></canvas>
+<canvas id="over" class="full"></canvas>
+
+<section id="story">
+  <h1 id="title">The life of the Sun</h1>
+  <h2 id="chapter"></h2>
+  <p id="text"></p>
+  <p id="event" role="status"></p>
+  <ul id="layers"></ul>
+</section>
+
+<canvas id="hr" role="img" aria-label="Brightness against surface temperature, with the Sun's path so far"></canvas>
+
+<section id="deck">
+  <dl id="stats">
+    <div><dt>Age</dt><dd id="sAge"></dd></div>
+    <div><dt>Width</dt><dd id="sR"></dd></div>
+    <div><dt>Brightness</dt><dd id="sL"></dd></div>
+    <div><dt>Surface</dt><dd id="sT"></dd></div>
+    <div><dt>Mass left</dt><dd id="sM"></dd></div>
+  </dl>
+  <div id="chapters"></div>
+  <input id="seek" type="range" min="0" step="0.05" value="0" aria-label="Story time">
+  <div class="row">
+    <button id="play">Pause</button>
+    <button id="cut" aria-pressed="false">Look inside</button>
+    <button id="about">What is real?</button>
+  </div>
+</section>
+
+<dialog id="help">
+  <h2>What is real here?</h2>
+  <h3>From published models</h3>
+  <p>Size, temperature, brightness and mass at eight points, from the start of hydrogen burning to the last pulse, come from
+  <a href="https://arxiv.org/abs/0801.4031">Schröder &amp; Smith (2008), <em>Distant future of the Sun and Earth revisited</em></a>.
+  So does Earth's fate: as the Sun loses mass Earth's orbit widens, but tides drag it in anyway.</p>
+  <h3>From this site's own physics model</h3>
+  <p>The hydrogen turning to helium in the cutaway is output from <a href="life-star.html">the star model</a>, stretched to fit the real Sun's lifetime.</p>
+  <h3>Estimated</h3>
+  <p>Birth, the climbs between those eight points, and the white dwarf's cooling follow textbook behaviour. The exact values in between are not computed.</p>
+  <h3>Drawn for the eye</h3>
+  <p>Time is not even: ten billion quiet years take 15 seconds, and a few thousand years of nebula take nearly as long.
+  The picture zooms to keep the Sun in view. Look for the dashed ring, which is the Sun's size today.</p>
+  <p>Inside a giant, the real core would be far too small to see, so layers are drawn enlarged. Star colours are deepened: from space the Sun is white. Planets are dots, and the nebula is really about a light year across.</p>
+  <h3>Looks wrong, is right</h3>
+  <p>The Sun gets bigger and brighter as its fuel runs out. When helium ignites, the surface <em>shrinks</em>.</p>
+  <p><button id="helpClose" style="min-height:40px;padding:6px 16px">Close</button> &nbsp; <a href="index.html">More simulations</a></p>
+</dialog>
+
+<script src="life-sun-core.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const Sun = LifeSun;
+
+// ---- shader: one full-screen quad, the star is an analytic sphere ------------
+const FRAG = `#version 300 es
+precision highp float;
+out vec4 o;
+uniform vec2 uC;            // star centre, px from bottom-left
+uniform float uPx, uUnit;   // star radius and picture half-height, px
+uniform float uTime, uCut, uGrain, uCells, uConv, uCore, uCO, uHb, uHeb, uFlash, uNebR, uNebA, uGlow;
+uniform vec3 uCol;
+uniform float uH[12];
+
+float hash(vec3 p) { p = fract(p * .3183099 + vec3(.71, .113, .419)); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+float fbm(vec3 p) { float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 11.7; a *= .5; } return s; }
+vec3 spin(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x); }
+
+vec3 surface(vec3 p) {
+  float mu = max(p.z, 0.);
+  vec3 q = spin(p, uTime * .05);
+  // Hot gas rises in bright cells and sinks along dark lanes between them.
+  float warp = fbm(q * uCells * .5 + uTime * .03);
+  float n = fbm(q * uCells + warp * 2.2 + vec3(0., uTime * .09, 0.));
+  float lanes = 1. - abs(2. * n - 1.);
+  float tex = mix(1., .42 + 2.3 * n * n + .28 * lanes, uGrain);
+  vec3 limb = vec3(.62, .40, .24) + vec3(.38, .60, .76) * pow(mu, .6);   // edge is cooler, so redder
+  return uCol * limb * tex * 1.45;
+}
+
+vec3 inside(vec3 p) {
+  float r = length(p);
+  const vec3 HYD = vec3(1., .40, .12), HEL = vec3(.98, .80, .36), CARB = vec3(.34, .48, .62);
+  // hydrogen left at this radius, from life-star-core (bins span 0..0.5)
+  float x = clamp(r / .5 * 12. - .5, 0., 11.); int i = int(x); int j = min(i + 1, 11);
+  float h = r > .5 ? .7 : mix(uH[i], uH[j], fract(x));
+  vec3 c = mix(HEL * .75, HYD * .55, smoothstep(0., .7, h));
+  float turb = fbm(p * 7. - normalize(p + 1e-4) * uTime * .25);
+  c = mix(c, HYD * (.18 + 1.0 * turb * turb * 1.9), smoothstep(uConv - .015, uConv + .015, r));
+  float ash = smoothstep(.03, .12, uCore);          // a distinct helium core exists
+  c = mix(c, HEL * (.55 + .2 * noise(p * 14.)), ash * smoothstep(uCore + .012, uCore - .012, r));
+  float co = smoothstep(.02, .08, uCO);
+  c = mix(c, CARB * (.5 + .25 * noise(p * 20.)), co * smoothstep(uCO + .01, uCO - .01, r));
+  // burning: a glowing centre at first, then thin shells around the ash
+  float flick = .85 + .3 * noise(vec3(p.xy * 9., uTime * 1.3));
+  float centre = exp(-r * r / .022), shellH = exp(-pow((r - uCore - .012) / .014, 2.));
+  c += vec3(1., .82, .55) * 1.5 * uHb * flick * mix(centre, shellH, ash);
+  float shellHe = exp(-pow((r - uCO - .01) / .012, 2.)), centreHe = exp(-r * r / .008);
+  c += vec3(.62, .86, 1.) * 1.4 * uHeb * flick * mix(centreHe, shellHe, co);
+  c += vec3(.95, .97, 1.) * uFlash * 5. * exp(-r * r / (.02 + .09 * uFlash));
+  return c;
+}
+
+void main() {
+  vec2 d = gl_FragCoord.xy - uC;
+  float dist = length(d), r = dist / uPx;
+  vec3 c = vec3(0.);
+
+  // background stars
+  vec2 g = gl_FragCoord.xy / 34.; vec2 id = floor(g);
+  float k = hash(vec3(id, 3.));
+  vec2 at = vec2(hash(vec3(id, 5.)), hash(vec3(id, 7.))) * .8 + .1;
+  if (k > .72) c += vec3(.8, .86, 1.) * (k - .7) * 2.2 * smoothstep(.055, 0., length(fract(g) - at));
+
+  // nebula: a lumpy glowing shell, oxygen blue-green inside, hydrogen red outside
+  if (uNebA > .001) {
+    vec2 q = d / uUnit; float a = length(q);
+    vec2 dir = q / max(a, 1e-4);
+    float lump = fbm(vec3(dir * 2.3, uNebR * .6)) - .47;
+    float wisp = fbm(vec3(q * 4.5 / (.35 + uNebR), uTime * .02));
+    float R = uNebR * (1. + .55 * lump * (1. + .6 * abs(dir.y)));
+    float x = a / max(R, 1e-3);
+    float inner = exp(-pow((x - .62) / .24, 2.)), outer = exp(-pow((x - .98) / .13, 2.)), halo = exp(-pow((x - 1.25) / .22, 2.));
+    c += uNebA * (.35 + 1.5 * wisp * wisp) * (vec3(.10, .62, .58) * inner + vec3(.95, .22, .20) * outer + vec3(.34, .09, .16) * halo);
+    c += uNebA * .16 * vec3(.25, .5, .75) * exp(-x * x * 2.);
+  }
+
+  // glow: a corona hugging the disc, and a glare that survives when the disc is a pixel wide
+  if (r > .97) {                                          // overlaps the disc, or its soft edge blends to black
+    float e = max(r - 1., 0.);
+    float ray = .75 + .5 * noise(vec3(d / max(dist, 1.) * 3.5, uTime * .12));
+    c += uCol * (.55 * exp(-e * 9.) + .20 * ray * exp(-e * 2.4)) * smoothstep(0., 6., uPx);
+  }
+  float gl = uGlow / (uGlow + dist);
+  c += uCol * 1.2 * gl * gl * gl;
+
+  if (r < 1.) {
+    vec3 p = vec3(d / uPx, sqrt(max(0., 1. - r * r)));
+    vec3 s = surface(p);
+    if (uCut > .001) {
+      // Cut out the octant facing the viewer. Three perpendicular planes, pushed
+      // out of the star when closed and meeting at its centre when fully open.
+      const vec3 A = vec3(.7071, .4082, .5774), B = vec3(-.7071, .4082, .5774), C = vec3(0., -.8165, .5774);
+      float off = 1. - uCut;
+      vec3 h = vec3(dot(p, A), dot(p, B), dot(p, C)) - off;
+      float m = min(h.x, min(h.y, h.z));
+      if (m > 0.) {
+        vec3 w = p; w.z -= m / .5774;               // straight back to the first plane reached
+        float shade = h.z <= h.x && h.z <= h.y ? 1. : h.x < h.y ? .86 : .74;
+        s = inside(w) * shade * 1.25;
+      }
+      s += uCol * .5 * exp(-abs(m) * uPx * .5) * step(-.05, m);   // lit rim of the cut
+    }
+    float aa = clamp((1. - r) * uPx, 0., 1.);
+    c = mix(c, s, aa);
+  }
+  c = 1. - exp(-c * 1.35);
+  c += (hash(vec3(gl_FragCoord.xy, 1.)) - .5) / 255.;      // break up banding in the glow
+  o = vec4(c, 1.);
+}`;
+
+const gl = $('gl').getContext('webgl2', { antialias: false, alpha: false });
+let U = null;
+function build() {
+  const prog = gl.createProgram();
+  const add = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(prog, s);
+  };
+  add(gl.VERTEX_SHADER, `#version 300 es
+void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0., 1.); }`);
+  add(gl.FRAGMENT_SHADER, FRAG);
+  gl.linkProgram(prog); gl.useProgram(prog);
+  U = new Proxy({}, { get: (c, n) => n in c ? c[n] : (c[n] = gl.getUniformLocation(prog, n)) });
+}
+if (gl) {
+  build();
+  $('gl').addEventListener('webglcontextlost', (e) => { e.preventDefault(); U = null; });
+  $('gl').addEventListener('webglcontextrestored', build);
+}
+
+// ---- layout ------------------------------------------------------------------
+const over = $('over').getContext('2d'), hr = $('hr').getContext('2d');
+let W, H, dpr, cx, cy, unit;
+function resize() {
+  W = innerWidth; H = innerHeight;
+  dpr = Math.min(devicePixelRatio || 1, 1.5);        // the shader runs per pixel: cap it
+  $('gl').width = W * dpr; $('gl').height = H * dpr;
+  const o = Math.min(devicePixelRatio || 1, 2);
+  $('over').width = W * o; $('over').height = H * o; over.setTransform(o, 0, 0, o, 0, 0);
+  $('hr').width = 220 * o; $('hr').height = 200 * o; hr.setTransform(o, 0, 0, o, 0, 0);
+  // The star gets the space the text and controls leave free.
+  const deck = $('deck').offsetHeight, narrow = W <= 760;
+  const top = narrow ? Math.min(190, H * 0.24) : 0;
+  const left = !narrow && W < 1100 ? 330 : 0;
+  cx = left + (W - left) / 2;
+  cy = top + (H - deck - top) / 2 + (narrow ? 0 : 10);
+  unit = Math.max(60, Math.min((W - left) / 2, (H - deck - top) / 2 + (narrow ? 0 : 20)));
+}
+
+// ---- state ---------------------------------------------------------------------
+let t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cutUser = null, cut = 0, last = performance.now(), clock = 0, shown = -1;
+if (location.hash.startsWith('#t=')) { t = +location.hash.slice(3) || 0; playing = false; }   // #t=37 opens paused at 37 s
+
+const css = (c, a = 1) => `rgba(${c.map((v) => Math.round(v * 255)).join()},${a})`;
+// Graded, not literal: from space the Sun is white. The hue is the real blackbody
+// one, deepened most around the Sun's own temperature, where it would read as grey.
+const starColour = (teff) => {
+  const sunlike = Math.exp(-Math.pow(Math.log(teff / 5400) / 0.3, 2));
+  return Sun.blackbody(teff).map((v) => Math.pow(v, 2.7 + 4.3 * sunlike));
+};
+
+// ---- overlay: orbits, size references -------------------------------------------
+const TILT = 0.32;                                    // orbit plane, sine of the viewing angle
+function drawOverlay(s, px) {
+  over.clearRect(0, 0, W, H);
+  over.font = '12px system-ui,sans-serif'; over.textBaseline = 'middle';
+  const scale = unit / s.view;
+  // Hidden where the orbit runs behind the star, or beneath its surface.
+  const hidden = (x, y, z) => { const q = px * px - x * x - y * y; return q > 0 && z < Math.sqrt(q); };
+  const fade = Math.min(1, Math.max(0, (s.view - 60) / 80)) * Math.max(0, 1 - s.nebR / 0.35);
+  if (fade > 0) for (const p of Sun.PLANETS) {
+    const a = Sun.orbit(p, s.mass) * scale, gone = s.t - p.lostAt;
+    if (gone > 0.8) continue;
+    const alpha = fade * (gone > 0 ? 1 - gone / 0.8 : 1);
+    over.strokeStyle = gone > 0 ? '#ff7a4a' : p.colour; over.globalAlpha = alpha * 0.5; over.lineWidth = 1;
+    over.beginPath();
+    let pen = false;
+    for (let i = 0; i <= 120; i++) {
+      const th = i / 120 * Math.PI * 2, x = a * Math.cos(th), y = a * Math.sin(th) * TILT, z = a * Math.sin(th) * Math.sqrt(1 - TILT * TILT);
+      if (hidden(x, y, z)) { pen = false; continue; }
+      if (pen) over.lineTo(cx + x, cy + y); else over.moveTo(cx + x, cy + y);
+      pen = true;
+    }
+    over.stroke();
+    const th = clock * 0.9 * Math.pow(p.au, -1.5) + p.au * 9;
+    const x = a * Math.cos(th), y = a * Math.sin(th) * TILT, z = a * Math.sin(th) * Math.sqrt(1 - TILT * TILT);
+    if (gone > 0 || !hidden(x, y, z)) {
+      over.globalAlpha = alpha; over.fillStyle = gone > 0 ? '#ffd9a0' : p.colour;
+      over.beginPath(); over.arc(cx + x, cy + y, gone > 0 ? 4 + gone * 14 : 4, 0, 7); over.fill();
+      over.fillStyle = '#f2e9dd'; over.textAlign = 'left'; over.fillText(p.name, cx + x + 9, cy + y);
+    }
+  }
+  over.globalAlpha = 1;
+  const now = scale;                                  // today's Sun, radius 1
+  if (Math.abs(Math.log(s.R)) > 0.12 && now > 3 && now < unit * 1.1) {
+    over.globalAlpha = Math.min(1, (now - 3) / 5);
+    over.strokeStyle = s.R > 1 ? '#000000b0' : '#f2e9dd90'; over.setLineDash([4, 5]); over.lineWidth = 1.5;
+    over.beginPath(); over.arc(cx, cy, now, 0, 7); over.stroke();
+    if (s.R > 1) { over.strokeStyle = '#ffffffb0'; over.lineDashOffset = 4.5; over.stroke(); over.lineDashOffset = 0; }
+    over.setLineDash([]); over.globalAlpha = 1;
+  }
+  if (s.view < 0.5) {                                 // white dwarf: Earth at the same scale
+    const r = Sun.R_EARTH * scale, ex = cx + px + r + unit * 0.14;
+    over.globalAlpha = Math.min(1, (0.5 - s.view) / 0.4);
+    const g = over.createRadialGradient(ex - r * 0.4, cy - r * 0.3, 0, ex, cy, r);
+    g.addColorStop(0, '#9fd0ff'); g.addColorStop(0.6, '#3d78c4'); g.addColorStop(1, '#0c2148');
+    over.fillStyle = g; over.beginPath(); over.arc(ex, cy, r, 0, 7); over.fill();
+    over.fillStyle = '#f2e9dd'; over.textAlign = 'center'; over.fillText('Earth, same scale', ex, cy + r + 16);
+    over.globalAlpha = 1;
+  }
+}
+
+// ---- brightness against temperature ----------------------------------------------
+const PATH = Array.from({ length: 426 }, (_, i) => Sun.at(i * 0.2));
+const hx = (T) => 14 + 196 * (Math.log10(130000) - Math.log10(T)) / (Math.log10(130000) - Math.log10(2300));
+const hy = (L) => 20 + 150 * (4.3 - Math.log10(L)) / 9;
+function drawHR(s) {
+  hr.clearRect(0, 0, 220, 200);
+  hr.font = '12px system-ui,sans-serif'; hr.fillStyle = '#a99c8c'; hr.textAlign = 'left';
+  hr.fillText('brighter ↑', 10, 12); hr.fillText('← hotter', 10, 192); hr.textAlign = 'right'; hr.fillText('cooler →', 212, 192);
+  hr.lineWidth = 1.5; hr.strokeStyle = '#ffffff26'; hr.beginPath();
+  PATH.forEach((q, i) => i ? hr.lineTo(hx(q.teff), hy(q.L)) : hr.moveTo(hx(q.teff), hy(q.L))); hr.stroke();
+  for (let i = 1; i < PATH.length && PATH[i].t <= s.t; i++) {
+    hr.strokeStyle = css(starColour(PATH[i].teff)); hr.beginPath();
+    hr.moveTo(hx(PATH[i - 1].teff), hy(PATH[i - 1].L)); hr.lineTo(hx(PATH[i].teff), hy(PATH[i].L)); hr.stroke();
+  }
+  hr.fillStyle = css(starColour(s.teff)); hr.strokeStyle = '#fff';
+  hr.beginPath(); hr.arc(hx(s.teff), hy(s.L), 4.5, 0, 7); hr.fill(); hr.stroke();
+}
+
+// ---- text -------------------------------------------------------------------------
+const sig = (v) => v >= 1000 ? Math.round(v / 10 ** (Math.floor(Math.log10(v)) - 1)) * 10 ** (Math.floor(Math.log10(v)) - 1)
+                 : +v.toPrecision(v < 1 ? 2 : 3);
+const fmt = (v) => v < 0.001 ? v.toFixed(5) : sig(v).toLocaleString('en');
+const LAYERS = {
+  env: ['#d9571d', 'Hydrogen, churning'], rad: ['#8c3a12', 'Hydrogen, still'], mix: ['#bd9a45', 'Helium building up'],
+  he: ['#e0b650', 'Helium core'], co: ['#577b9e', 'Carbon and oxygen'], hb: ['#ffe2b0', 'Burning hydrogen'], heb: ['#b6e0ff', 'Burning helium'],
+};
+const layersAt = (s) => [s.conv < 0.9 && 'env', s.conv > 0.5 && s.conv < 0.9 && s.R < 2 && 'rad', s.chapter === 1 && 'mix',
+  s.core > 0.08 && 'he', s.co > 0.05 && 'co', s.hBurn > 0.1 && 'hb', s.heBurn > 0.2 && 'heb'].filter(Boolean);
+let layerKey = '';
+function drawText(s) {
+  if (s.chapter !== shown) {
+    shown = s.chapter;
+    $('chapter').textContent = Sun.CHAPTERS[shown].name; $('text').textContent = Sun.CHAPTERS[shown].text;
+    [...$('chapters').children].forEach((b, i) => b.classList.toggle('on', i === shown));
+  }
+  const e = Sun.EVENTS.filter((v) => s.t >= v.t && s.t < v.t + 2.2).pop();
+  $('event').classList.toggle('on', !!e);
+  if (e && $('event').textContent !== e.text) $('event').textContent = e.text;
+  const keys = layersAt(s), key = keys.join();
+  $('layers').classList.toggle('on', cut > 0.5);
+  if (key !== layerKey) { layerKey = key; $('layers').innerHTML = keys.map((k) => `<li><i style="background:${LAYERS[k][0]}"></i>${LAYERS[k][1]}</li>`).join(''); }
+  $('sAge').textContent = s.age < 0 ? 'Not yet born' : s.age < 1 ? Math.round(s.age * 1000) + ' million yr' : s.age.toFixed(2) + ' billion yr';
+  $('sR').textContent = s.R < 0.05 ? (s.R / Sun.R_EARTH).toFixed(1) + ' × Earth' : fmt(s.R) + ' × today';
+  $('sL').textContent = fmt(s.L) + ' × today';
+  $('sT').textContent = sig(s.teff - 273).toLocaleString('en') + ' °C';
+  $('sM').textContent = Math.round(s.mass * 100) + '%';
+  $('seek').value = s.t;
+  $('seek').setAttribute('aria-valuetext', `${Sun.CHAPTERS[shown].name}, ${$('sAge').textContent}`);
+}
+
+// ---- frame ---------------------------------------------------------------------------
+function draw() {
+  const s = Sun.at(t), px = Math.max(0.6, s.R * unit / s.view);
+  if (gl && U) {
+    const f = (n, v) => gl.uniform1f(U[n], v);
+    const giant = Math.min(1, Math.max(0, Math.log10(s.R) / 2.2)), dwarf = Math.min(1, Math.max(0, -Math.log10(s.R) - 0.3));
+    gl.viewport(0, 0, $('gl').width, $('gl').height);
+    gl.uniform2f(U.uC, cx * dpr, (H - cy) * dpr);
+    f('uPx', px * dpr); f('uUnit', unit * dpr); f('uTime', clock); f('uCut', cut);
+    f('uCells', 24 - 20.5 * Math.sqrt(giant));                   // giants have a few huge cells, not millions of small ones
+    f('uGrain', (1 - dwarf) * (0.45 + 0.5 * giant));
+    f('uConv', s.conv); f('uCore', s.core); f('uCO', s.co); f('uHb', s.hBurn); f('uHeb', s.heBurn);
+    f('uFlash', s.flash); f('uNebR', s.nebR); f('uNebA', s.nebA);
+    f('uGlow', (4 + 7 * Math.min(1, s.nebA + dwarf)) * dpr);
+    gl.uniform3fv(U.uCol, starColour(s.teff)); gl.uniform1fv(U.uH, s.hydrogen);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  drawOverlay(s, px); drawText(s);
+  if ($('hr').offsetParent !== null || getComputedStyle($('hr')).display !== 'none') drawHR(s);
+}
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  clock += playing ? dt : dt * 0.35;                  // paused: the story stops, the surface keeps simmering
+  if (playing) { t += dt; if (t >= Sun.DURATION) { t = Sun.DURATION; setPlaying(false); } }
+  const want = cutUser === null ? Sun.CHAPTERS[Sun.at(t).chapter].cut : +cutUser;
+  cut += (want - cut) * (1 - Math.exp(-dt * 3.5));
+  if (Math.abs(want - cut) < 0.002) cut = want;
+  $('cut').setAttribute('aria-pressed', want > 0.5);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+// ---- controls ---------------------------------------------------------------------------
+function setPlaying(v) { playing = v; $('play').textContent = v ? 'Pause' : t >= Sun.DURATION ? 'Replay' : 'Play'; }
+function toggle() { if (!playing && t >= Sun.DURATION) { t = 0; cutUser = null; } setPlaying(!playing); }
+$('play').onclick = toggle;
+$('seek').max = Sun.DURATION;
+$('seek').oninput = (e) => { t = +e.target.value; setPlaying(playing && t < Sun.DURATION); };
+// The chapters open and close the cutaway themselves until the viewer takes over.
+$('cut').onclick = () => { cutUser = $('cut').getAttribute('aria-pressed') !== 'true'; };
+Sun.CHAPTERS.forEach((c) => {
+  const b = document.createElement('button');
+  b.textContent = c.short || c.name; b.title = c.name; b.setAttribute('aria-label', c.name); b.style.flexGrow = c.end - c.t;
+  b.onclick = () => { t = c.t; setPlaying(true); };
+  $('chapters').appendChild(b);
+});
+let resume = false;
+$('about').onclick = () => { resume = playing; setPlaying(false); $('help').showModal(); };
+$('help').addEventListener('close', () => { if (resume) setPlaying(true); });
+$('helpClose').onclick = () => $('help').close();
+$('help').onclick = (e) => { if (e.target === $('help')) $('help').close(); };
+addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && !/BUTTON|A/.test(e.target.tagName) && !$('help').open) { e.preventDefault(); toggle(); }
+});
+addEventListener('resize', resize);
+setPlaying(playing); drawText(Sun.at(t)); resize();
+if (!gl) { $('event').textContent = ''; $('title').textContent = 'The life of the Sun: this page needs WebGL2 to draw the star'; }
+requestAnimationFrame(frame);
+</script>
+</html>
