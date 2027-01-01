@@ -60,10 +60,6 @@
   ].map(([t, age, R, teff, mass, view, conv, core, co, hBurn, heBurn, src]) =>
     ({ t, age, R, teff, mass, view, conv, core, co, hBurn, heBurn, src }));
 
-  const DURATION = KEYS[KEYS.length - 1].t;
-  const LOG = new Set(['R', 'teff', 'view']);      // span decades: interpolate the log
-  const CHANNELS = Object.keys(KEYS[0]).filter((k) => k !== 't' && k !== 'src');
-
   // Monotone cubic (Fritsch-Carlson): passes through every anchor, smooth in
   // between, and never overshoots -- a plain spline would swell the star past
   // its published maximum radius, or run its age backwards.
@@ -87,11 +83,17 @@
              (3 * s2 - 2 * s3) * ys[i + 1] + (s3 - s2) * h * m[i + 1];
     };
   }
-  const curve = {};
-  for (const c of CHANNELS) {
-    const f = monotone(KEYS.map((k) => k.t), KEYS.map((k) => LOG.has(c) ? Math.log(k[c]) : k[c]));
-    curve[c] = LOG.has(c) ? (t) => Math.exp(f(t)) : f;
+  /** One smooth curve per keyframe column. `log` names those that span decades. */
+  function timeline(keys, log) {
+    const channels = Object.keys(keys[0]).filter((k) => k !== 't' && k !== 'src'), curve = {};
+    for (const c of channels) {
+      const lg = log.includes(c);
+      const f = monotone(keys.map((k) => k.t), keys.map((k) => lg ? Math.log(k[c]) : k[c]));
+      curve[c] = lg ? (t) => Math.exp(f(t)) : f;
+    }
+    return { curve, channels, DURATION: keys[keys.length - 1].t };
   }
+  const { curve, channels: CHANNELS, DURATION } = timeline(KEYS, ['R', 'teff', 'view']);
 
   // ---- hydrogen map, from life-star-core ------------------------------------
   // Hydrogen mass fraction in 12 equal bins covering the inner half of the
@@ -176,12 +178,12 @@
     const n = Math.max(0, t - 62);
     s.nebR = 0.12 * n;
     s.nebA = Math.min(1, n / 1.2) * Math.max(0, 1 - Math.max(0, t - 69) / 5);
-    s.chapter = chapterAt(t);
+    s.chapter = chapterAt(CHAPTERS, t);
     return s;
   }
 
   const FLASH_T = 41;
-  const CHAPTERS = [
+  const CHAPTERS = chapters([
     { t: 0,  name: 'Birth', cut: 0,
       text: 'A ball of gas shrinks under its own weight and heats up. It already glows, but only from being squeezed.' },
     { t: 5,  name: 'Steady Sun', cut: 1,
@@ -200,11 +202,11 @@
       text: 'The outer layers drift away and the bare core is exposed at 100,000 degrees. Its ultraviolet light sets the departing gas glowing. The real one may be faint.' },
     { t: 70.5, name: 'White dwarf', cut: 0,
       text: 'What is left has half the Sun\'s mass packed into a ball about one and a half times as wide as Earth. Nothing burns. It simply cools, for longer than the universe has existed.' },
-  ];
-  CHAPTERS.forEach((c, i) => { c.end = i + 1 < CHAPTERS.length ? CHAPTERS[i + 1].t : DURATION; });
-  function chapterAt(t) {
+  ], DURATION);
+  function chapters(list, end) { return list.map((c, i) => ({ ...c, end: i + 1 < list.length ? list[i + 1].t : end })); }
+  function chapterAt(list, t) {
     let i = 0;
-    while (i + 1 < CHAPTERS.length && t >= CHAPTERS[i + 1].t) i++;
+    while (i + 1 < list.length && t >= list[i + 1].t) i++;
     return i;
   }
 
@@ -229,6 +231,6 @@
     ];
   }
 
-  return { at, KEYS, CHAPTERS, EVENTS, PLANETS, DURATION, orbit, luminosity, blackbody,
+  return { timeline, chapters, chapterAt, at, KEYS, CHAPTERS, EVENTS, PLANETS, DURATION, orbit, luminosity, blackbody,
            hydrogenAt, hydrogenProfile, H_BINS, H_SPAN, T_SUN, AU, R_EARTH, FLASH_T };
 });

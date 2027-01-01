@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Life of the Sun</title>
+<title>The Life of a Star</title>
 <style>
   /* tell Chrome the page is already dark, or auto-dark rewrites the whole palette */
   :root { color-scheme:dark; --fg:#f2e9dd; --mute:#a99c8c; --accent:#ffb454; --line:#ffffff24; }
@@ -13,6 +13,9 @@
   #story { position:fixed; left:max(28px, env(safe-area-inset-left)); top:24px; width:min(330px, calc(100vw - 32px)); text-shadow:0 1px 8px #000, 0 0 2px #000; }
   #text { margin:0; }
   #title { margin:0 0 18px; color:var(--mute); font-size:13px; font-weight:500; }
+  #pick { display:flex; gap:6px; margin:-8px 0 18px; }
+  #pick button { min-height:36px; padding:4px 14px; background:#ffffff14; border:1px solid var(--line); border-radius:8px; font-size:13px; }
+  #pick button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
   #chapter { margin:0 0 6px; font-size:34px; line-height:1.1; font-weight:650; letter-spacing:-.5px; }
   #event { margin:12px 0 0; min-height:24px; color:var(--accent); font-weight:600; opacity:0; transition:opacity .4s; }
   #event.on { opacity:1; }
@@ -35,6 +38,7 @@
   .row { display:flex; gap:8px; flex-wrap:wrap; }
   button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; }
   .row button { min-height:40px; padding:6px 16px; background:#ffffff14; border:1px solid var(--line); border-radius:8px; }
+  .row button:disabled { opacity:.4; cursor:default; }
   .row button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
   #play { min-width:96px; background:var(--accent); border-color:var(--accent); color:#1b1002; font-weight:650; }
   @media (hover:hover) { .row button:hover { border-color:var(--fg); } #chapters button:hover { color:var(--fg); } }
@@ -48,7 +52,8 @@
   @media (max-width:760px) {
     #hr { display:none; }
     #story { left:16px; top:max(14px, env(safe-area-inset-top)); }
-    #title { margin-bottom:6px; }
+    #title { display:none; }
+    #pick { margin:0 0 8px; }
     #chapter { font-size:26px; }
     #story p { font-size:14px; line-height:1.4; }
     #layers { display:none; }
@@ -56,11 +61,11 @@
     #deck { padding:20px 16px max(12px, env(safe-area-inset-bottom)); }
     #stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px 8px; margin-bottom:8px; }
     #stats div { min-width:0; }
-    #stats dd { font-size:15px; }
+    #stats dd { font-size:14px; letter-spacing:-.2px; }
     #chapters button { font-size:0; padding:5px 0; min-height:12px; }
     .row button { flex:1; padding:6px 4px; }
   }
-  @media (max-height:520px) { #layers, #hr { display:none; } #stats { margin-bottom:4px; } #title { display:none; }
+  @media (max-height:520px) { #layers, #hr { display:none; } #stats { margin-bottom:4px; } #title { display:none; } #pick { margin:0 0 6px; }
     #chapter { font-size:22px; } #story { top:10px; } #story p { font-size:13px; } #deck { padding-top:8px; } }
 </style>
 
@@ -68,7 +73,8 @@
 <canvas id="over" class="full"></canvas>
 
 <section id="story">
-  <h1 id="title">The life of the Sun</h1>
+  <h1 id="title">The life of a star</h1>
+  <div id="pick"><button data-star="sun">The Sun</button><button data-star="25">25 times the Sun</button></div>
   <h2 id="chapter"></h2>
   <p id="text"></p>
   <p id="event" role="status"></p>
@@ -79,31 +85,38 @@
 
 <section id="deck">
   <dl id="stats">
-    <div><dt>Age</dt><dd id="sAge"></dd></div>
+    <div><dt id="lAge">Age</dt><dd id="sAge"></dd></div>
     <div><dt>Width</dt><dd id="sR"></dd></div>
     <div><dt>Brightness</dt><dd id="sL"></dd></div>
     <div><dt>Surface</dt><dd id="sT"></dd></div>
-    <div><dt>Mass left</dt><dd id="sM"></dd></div>
+    <div><dt id="lM">Mass left</dt><dd id="sM"></dd></div>
   </dl>
   <div id="chapters"></div>
   <input id="seek" type="range" min="0" step="0.05" value="0" aria-label="Story time">
   <div class="row">
     <button id="play">Pause</button>
     <button id="cut" aria-pressed="false">Look inside</button>
+    <button id="ending" hidden></button>
     <button id="about">What is real?</button>
   </div>
 </section>
 
 <dialog id="help">
   <h2>What is real here?</h2>
-  <h3>From published models</h3>
+  <h3>The Sun: from published models</h3>
   <p>Size, temperature, brightness and mass at eight points, from the start of hydrogen burning to the last pulse, come from
   <a href="https://arxiv.org/abs/0801.4031">Schröder &amp; Smith (2008), <em>Distant future of the Sun and Earth revisited</em></a>.
   So does Earth's fate: as the Sun loses mass Earth's orbit widens, but tides drag it in anyway.</p>
-  <h3>From this site's own physics model</h3>
+  <h3>The Sun: from this site's own physics model</h3>
   <p>The hydrogen turning to helium in the cutaway is output from <a href="life-star.html">the star model</a>, stretched to fit the real Sun's lifetime.</p>
-  <h3>Estimated</h3>
+  <h3>The Sun: estimated</h3>
   <p>Birth, the climbs between those eight points, and the white dwarf's cooling follow textbook behaviour. The exact values in between are not computed.</p>
+  <h3>25 times the Sun</h3>
+  <p>How long each fuel lasts, and the mass at the end, come from <a href="https://arxiv.org/abs/astro-ph/0406552">Hirschi, Meynet &amp; Maeder (2004)</a>.
+  The final size and what is left behind come from <a href="https://arxiv.org/abs/1510.04643">Sukhbold et al. (2016)</a>.
+  The surface before that, the explosion and the fading are estimates of the right order.</p>
+  <p>Both endings are real possibilities. In the 2016 simulations a star of 25.0 Suns fails to explode, while one of 25.2 explodes. Nobody can yet say for certain which a given star will do.</p>
+  <p>The countdown skips the short pauses between fuels. The neutron star really spins many times a second, and its beams would not be visible from the side.</p>
   <h3>Drawn for the eye</h3>
   <p>Time is not even: ten billion quiet years take 15 seconds, and a few thousand years of nebula take nearly as long.
   The picture zooms to keep the Sun in view. Look for the dashed ring, which is the Sun's size today.</p>
@@ -114,9 +127,12 @@
 </dialog>
 
 <script src="life-sun-core.js"></script>
+<script src="life-massive-core.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const Sun = LifeSun;
+const STORY = { sun: Sun, explode: LifeMassive.story('explode'), collapse: LifeMassive.story('collapse') };
+let S = Sun;                 // the story on screen
 
 // ---- shader: one full-screen quad, the star is an analytic sphere ------------
 const FRAG = `#version 300 es
@@ -127,6 +143,8 @@ uniform float uPx, uUnit;   // star radius and picture half-height, px
 uniform float uTime, uCut, uGrain, uCells, uConv, uCore, uCO, uHb, uHeb, uFlash, uNebR, uNebA, uGlow;
 uniform vec3 uCol;
 uniform float uH[12];
+uniform float uMassive, uAsh, uShock, uShockA, uBlast, uDim, uEject, uPulsar, uHole;   // uHole: shadow radius, px
+uniform float uLay[5];      // helium, carbon-oxygen, oxygen-neon, silicon, iron
 
 float hash(vec3 p) { p = fract(p * .3183099 + vec3(.71, .113, .419)); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) {
@@ -172,16 +190,55 @@ vec3 inside(vec3 p) {
   return c;
 }
 
+// A massive star: every spent fuel leaves a layer, and burns on at its lower edge.
+vec3 onion(vec3 p) {
+  float r = length(p);
+  vec3 lay[5] = vec3[5](mix(vec3(.55, .22, .07), vec3(.80, .62, .26), uAsh), vec3(.22, .36, .52), vec3(.16, .50, .42), vec3(.52, .34, .58), vec3(.42, .43, .47));
+  float turb = fbm(p * 7. - normalize(p + 1e-4) * uTime * .25);
+  vec3 c = mix(vec3(.55, .22, .07), vec3(1., .40, .12) * (.18 + 1.9 * turb * turb), smoothstep(uConv - .015, uConv + .015, r));
+  float flick = .85 + .3 * noise(vec3(p.xy * 9., uTime * 1.3)), inner = 1.;
+  for (int i = 0; i < 5; i++) {
+    float on = smoothstep(.015, .05, uLay[i]);
+    c = mix(c, lay[i] * (.6 + .55 * noise(p * (10. + 5. * float(i)))), on * smoothstep(uLay[i] + .008, uLay[i] - .008, r));
+    float shell = exp(-pow((r - uLay[i] - .008) / .009, 2.));
+    c += vec3(1., .80, .55) * .9 * uHb * flick * shell * on * uAsh;
+  }
+  float iron = smoothstep(.05, .16, uLay[4]);                    // iron gives no energy: the centre goes dark
+  c += vec3(.85, .92, 1.) * 1.3 * uHb * flick * (1. - iron) * (1. - uShockA) * exp(-r * r / mix(.03, .004, smoothstep(.1, .3, uLay[2])));
+  c += uShockA * (vec3(.75, .88, 1.) * 2.6 * exp(-pow((r - uShock) / .022, 2.)) + vec3(1., .55, .30) * .9 * smoothstep(uShock, uShock - .25, r) * (.5 + turb));
+  c += vec3(.95, .97, 1.) * uFlash * 5. * exp(-r * r / .03);
+  return c;
+}
+
 void main() {
   vec2 d = gl_FragCoord.xy - uC;
+  float streak = 0.;
+  if (uEject > 0.) {                                      // exploding: fingers of gas outrun the rest
+    vec3 dir = vec3(d / max(length(d), 1.), uTime * .05);
+    float big = fbm(dir * 2.4 + 3.), fine = noise(dir * vec3(13., 13., 1.) + 5.);
+    d /= 1. + uEject * (.8 * (big - .47) + .05 * (fine - .5));
+    streak = uEject * pow(noise(dir * vec3(26., 26., 1.)), 2.) * (.4 + big);
+  }
   float dist = length(d), r = dist / uPx;
   vec3 c = vec3(0.);
 
   // background stars
-  vec2 g = gl_FragCoord.xy / 34.; vec2 id = floor(g);
+  // (a black hole bends their light, so the sky is sampled at a shifted place)
+  vec2 sky = gl_FragCoord.xy;
+  if (uHole > 0.) sky = uC + d * (1. - 2.6 * uHole * uHole / max(dist * dist, uHole * uHole));
+  vec2 g = sky / mix(34., 22., step(.001, uHole)); vec2 id = floor(g);
   float k = hash(vec3(id, 3.));
   vec2 at = vec2(hash(vec3(id, 5.)), hash(vec3(id, 7.))) * .8 + .1;
   if (k > .72) c += vec3(.8, .86, 1.) * (k - .7) * 2.2 * smoothstep(.055, 0., length(fract(g) - at));
+
+  if (uHole > 0.) {                                       // a dense star field behind it, so the bending shows
+    vec2 q = (sky - uC) / uUnit; float band = exp(-pow((q.y * .8 + q.x * .45) / .5, 2.));
+    float fog = fbm(vec3(q * 2.6, 4.)), dust = fbm(vec3(q * 5.5, 9.));
+    c += min(1., uHole / (uUnit * .3)) * band * (fog * fog * 1.7 * mix(vec3(.34, .42, .66), vec3(.72, .50, .36), smoothstep(.35, .6, fog))) * smoothstep(.28, .62, dust + .12);
+    float e = dist / uHole;
+    c += vec3(1., .86, .66) * (1.3 * exp(-pow((e - 1.02) / .022, 2.)) + .16 * exp(-max(e - 1., 0.) * 7.));
+    c *= smoothstep(uHole - 1.5, uHole + .5, dist);
+  }
 
   // nebula: a lumpy glowing shell, oxygen blue-green inside, hydrogen red outside
   if (uNebA > .001) {
@@ -192,22 +249,42 @@ void main() {
     float R = uNebR * (1. + .55 * lump * (1. + .6 * abs(dir.y)));
     float x = a / max(R, 1e-3);
     float inner = exp(-pow((x - .62) / .24, 2.)), outer = exp(-pow((x - .98) / .13, 2.)), halo = exp(-pow((x - 1.25) / .22, 2.));
-    c += uNebA * (.35 + 1.5 * wisp * wisp) * (vec3(.10, .62, .58) * inner + vec3(.95, .22, .20) * outer + vec3(.34, .09, .16) * halo);
+    if (uMassive > .5) {                                  // supernova wreck: torn filaments, one colour per element
+      float w = fbm(vec3(q * 3.2 / uNebR + 7., 2.)), fil = pow(1. - abs(2. * fbm(vec3(q * 6. / uNebR + w * 3.2, 1.)) - 1.), 7.);
+      float body = smoothstep(1.12, .85, x), rim = exp(-pow((x - .97) / .07, 2.));
+      vec3 tint = mix(vec3(.20, .78, .72), vec3(1., .36, .18), smoothstep(.36, .60, w));
+      tint = mix(tint, vec3(.62, .42, 1.), smoothstep(.5, .2, x) * .6);
+      c += uNebA * (tint * fil * body * 1.5 + tint * .10 * body + vec3(.30, .55, 1.) * rim * (.25 + .9 * wisp));
+    } else c += uNebA * (.35 + 1.5 * wisp * wisp) * (vec3(.10, .62, .58) * inner + vec3(.95, .22, .20) * outer + vec3(.34, .09, .16) * halo);
     c += uNebA * .16 * vec3(.25, .5, .75) * exp(-x * x * 2.);
   }
 
   // glow: a corona hugging the disc, and a glare that survives when the disc is a pixel wide
-  if (r > .97) {                                          // overlaps the disc, or its soft edge blends to black
+  if (r > .97 - .97 * uEject) {                                          // overlaps the disc, or its soft edge blends to black
     float e = max(r - 1., 0.);
     float ray = .75 + .5 * noise(vec3(d / max(dist, 1.) * 3.5, uTime * .12));
+    c += uCol * streak * 1.5 * exp(-e * 3.2);
     c += uCol * (.55 * exp(-e * 9.) + .20 * ray * exp(-e * 2.4)) * smoothstep(0., 6., uPx);
   }
   float gl = uGlow / (uGlow + dist);
   c += uCol * 1.2 * gl * gl * gl;
 
-  if (r < 1.) {
+  if (uPulsar > 0.) {                                     // two beams along a magnetic axis tilted from the spin
+    float a = uTime * 2.2; vec3 ax = vec3(.62 * cos(a), .78, .62 * sin(a));
+    vec2 b = ax.xy / length(ax.xy); float along = abs(dot(d, b)) / uPx, off = abs(dot(d, vec2(-b.y, b.x))) / uPx;
+    float w = .10 + .13 * along;
+    c += uPulsar * vec3(.45, .66, 1.) * 1.1 * exp(-off * off / (w * w)) * exp(-along * .28) * smoothstep(.5, 1.1, along);
+  }
+
+  if (r < 1. && uDim > 0.) {
     vec3 p = vec3(d / uPx, sqrt(max(0., 1. - r * r)));
     vec3 s = surface(p);
+    if (uEject > 0.) {                                    // glowing filaments over darker, thinner gas
+      vec3 q = p * 3.2 + vec3(0., 0., uTime * .05); float w = fbm(q);
+      float fil = pow(1. - abs(2. * fbm(q * 1.7 + w * 2.6) - 1.), 5.);
+      vec3 hot = mix(uCol * vec3(1., .86, .66), vec3(1., .34, .10), .75 * smoothstep(.36, .6, w));
+      s = mix(s, hot * (.30 + 1.5 * fil + 1.9 * exp(-r * r * 3.5)), uEject * .9);
+    }
     if (uCut > .001) {
       // Cut out the octant facing the viewer. Three perpendicular planes, pushed
       // out of the star when closed and meeting at its centre when fully open.
@@ -218,13 +295,15 @@ void main() {
       if (m > 0.) {
         vec3 w = p; w.z -= m / .5774;               // straight back to the first plane reached
         float shade = h.z <= h.x && h.z <= h.y ? 1. : h.x < h.y ? .86 : .74;
-        s = inside(w) * shade * 1.25;
+        s = (uMassive > .5 ? onion(w) : inside(w)) * shade * 1.25;
       }
       s += uCol * .5 * exp(-abs(m) * uPx * .5) * step(-.05, m);   // lit rim of the cut
     }
-    float aa = clamp((1. - r) * uPx, 0., 1.);
+    float aa = clamp((1. - r) * uPx, 0., 1.) * mix(1., smoothstep(1., .45, r), uEject);   // gas has no edge
+    aa *= smoothstep(0., .25, uDim);
     c = mix(c, s, aa);
   }
+  c += uBlast * vec3(.80, .90, 1.) * (.35 + 2.2 * exp(-dist / uUnit * 1.6));
   c = 1. - exp(-c * 1.35);
   c += (hash(vec3(gl_FragCoord.xy, 1.)) - .5) / 255.;      // break up banding in the glow
   o = vec4(c, 1.);
@@ -274,7 +353,11 @@ function resize() {
 // ---- state ---------------------------------------------------------------------
 let t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cutUser = null, cut = 0, last = performance.now(), clock = 0, shown = -1;
-if (location.hash.startsWith('#t=')) { t = +location.hash.slice(3) || 0; playing = false; }   // #t=37 opens paused at 37 s
+if (location.hash) {                             // #star=explode&t=37 opens that story, paused at 37 s
+  const h = new URLSearchParams(location.hash.slice(1));
+  S = STORY[h.get('star')] || Sun;
+  if (h.has('t')) { t = +h.get('t') || 0; playing = false; }
+}
 
 const css = (c, a = 1) => `rgba(${c.map((v) => Math.round(v * 255)).join()},${a})`;
 // Graded, not literal: from space the Sun is white. The hue is the real blackbody
@@ -293,7 +376,7 @@ function drawOverlay(s, px) {
   // Hidden where the orbit runs behind the star, or beneath its surface.
   const hidden = (x, y, z) => { const q = px * px - x * x - y * y; return q > 0 && z < Math.sqrt(q); };
   const fade = Math.min(1, Math.max(0, (s.view - 60) / 80)) * Math.max(0, 1 - s.nebR / 0.35);
-  if (fade > 0) for (const p of Sun.PLANETS) {
+  if (fade > 0) for (const p of S.PLANETS) {
     const a = Sun.orbit(p, s.mass) * scale, gone = s.t - p.lostAt;
     if (gone > 0.8) continue;
     const alpha = fade * (gone > 0 ? 1 - gone / 0.8 : 1);
@@ -316,15 +399,25 @@ function drawOverlay(s, px) {
     }
   }
   over.globalAlpha = 1;
+  if (!s.fallen) for (const g of S.RINGS || []) {      // supergiant: how far it would reach in our solar system
+    const r = g.R * scale, a = Math.min(1, Math.max(0, (unit * 1.05 - r) / (unit * 0.15))) * Math.min(1, Math.max(0, (r - 18) / 20)) * (1 - cut);
+    if (a <= 0) continue;
+    over.globalAlpha = a; over.setLineDash([4, 5]); over.lineWidth = 1.5;
+    over.strokeStyle = '#000000a0'; over.beginPath(); over.arc(cx, cy, r, 0, 7); over.stroke();
+    over.strokeStyle = '#ffffffc0'; over.lineDashOffset = 4.5; over.stroke(); over.lineDashOffset = 0; over.setLineDash([]);
+    over.textAlign = 'center'; over.lineWidth = 3; over.strokeStyle = '#000000b0'; over.strokeText(g.name, cx, cy - r + 14);
+    over.fillStyle = '#fff'; over.fillText(g.name, cx, cy - r + 14);
+  }
+  over.globalAlpha = 1;
   const now = scale;                                  // today's Sun, radius 1
-  if (Math.abs(Math.log(s.R)) > 0.12 && now > 3 && now < unit * 1.1) {
-    over.globalAlpha = Math.min(1, (now - 3) / 5);
+  if (!s.fallen && Math.abs(Math.log(s.R)) > 0.12 && now > 3 && now < unit * 1.1) {
+    over.globalAlpha = Math.min(1, (now - 3) / 5) * (S.massive ? 1 - cut : 1);
     over.strokeStyle = s.R > 1 ? '#000000b0' : '#f2e9dd90'; over.setLineDash([4, 5]); over.lineWidth = 1.5;
     over.beginPath(); over.arc(cx, cy, now, 0, 7); over.stroke();
     if (s.R > 1) { over.strokeStyle = '#ffffffb0'; over.lineDashOffset = 4.5; over.stroke(); over.lineDashOffset = 0; }
     over.setLineDash([]); over.globalAlpha = 1;
   }
-  if (s.view < 0.5) {                                 // white dwarf: Earth at the same scale
+  if (!S.massive && s.view < 0.5) {                                 // white dwarf: Earth at the same scale
     const r = Sun.R_EARTH * scale, ex = cx + px + r + unit * 0.14;
     over.globalAlpha = Math.min(1, (0.5 - s.view) / 0.4);
     const g = over.createRadialGradient(ex - r * 0.4, cy - r * 0.3, 0, ex, cy, r);
@@ -336,19 +429,24 @@ function drawOverlay(s, px) {
 }
 
 // ---- brightness against temperature ----------------------------------------------
-const PATH = Array.from({ length: 426 }, (_, i) => Sun.at(i * 0.2));
+const track = (story, end) => Array.from({ length: Math.round(end * 5) + 1 }, (_, i) => story.at(i * 0.2));
+const SUN_PATH = track(Sun, Sun.DURATION), BIG_PATH = track(STORY.explode, LifeMassive.T_FALL);
 const hx = (T) => 14 + 196 * (Math.log10(130000) - Math.log10(T)) / (Math.log10(130000) - Math.log10(2300));
-const hy = (L) => 20 + 150 * (4.3 - Math.log10(L)) / 9;
+const hy = (L) => 22 + 150 * (5.8 - Math.log10(L)) / 10.5;
 function drawHR(s) {
   hr.clearRect(0, 0, 220, 200);
   hr.font = '12px system-ui,sans-serif'; hr.fillStyle = '#a99c8c'; hr.textAlign = 'left';
   hr.fillText('brighter ↑', 10, 12); hr.fillText('← hotter', 10, 192); hr.textAlign = 'right'; hr.fillText('cooler →', 212, 192);
-  hr.lineWidth = 1.5; hr.strokeStyle = '#ffffff26'; hr.beginPath();
-  PATH.forEach((q, i) => i ? hr.lineTo(hx(q.teff), hy(q.L)) : hr.moveTo(hx(q.teff), hy(q.L))); hr.stroke();
+  const PATH = S.massive ? BIG_PATH : SUN_PATH;
+  hr.lineWidth = 1.5; hr.strokeStyle = '#ffffff26';
+  for (const path of [SUN_PATH, BIG_PATH]) {
+    hr.beginPath(); path.forEach((q, i) => i ? hr.lineTo(hx(q.teff), hy(q.L)) : hr.moveTo(hx(q.teff), hy(q.L))); hr.stroke();
+  }
   for (let i = 1; i < PATH.length && PATH[i].t <= s.t; i++) {
     hr.strokeStyle = css(starColour(PATH[i].teff)); hr.beginPath();
     hr.moveTo(hx(PATH[i - 1].teff), hy(PATH[i - 1].L)); hr.lineTo(hx(PATH[i].teff), hy(PATH[i].L)); hr.stroke();
   }
+  if (s.fallen) return;                                 // the chart is for living stars
   hr.fillStyle = css(starColour(s.teff)); hr.strokeStyle = '#fff';
   hr.beginPath(); hr.arc(hx(s.teff), hy(s.L), 4.5, 0, 7); hr.fill(); hr.stroke();
 }
@@ -359,35 +457,56 @@ const sig = (v) => v >= 1000 ? Math.round(v / 10 ** (Math.floor(Math.log10(v)) -
 const fmt = (v) => v < 0.001 ? v.toFixed(5) : sig(v).toLocaleString('en');
 const LAYERS = {
   env: ['#d9571d', 'Hydrogen, churning'], rad: ['#8c3a12', 'Hydrogen, still'], mix: ['#bd9a45', 'Helium building up'],
-  he: ['#e0b650', 'Helium core'], co: ['#577b9e', 'Carbon and oxygen'], hb: ['#ffe2b0', 'Burning hydrogen'], heb: ['#b6e0ff', 'Burning helium'],
+  he: ['#e0b650', 'Helium core'], co: ['#577b9e', 'Carbon and oxygen'], ne: ['#3f9a84', 'Oxygen and neon'], si: ['#9a68ac', 'Silicon and sulphur'], fe: ['#8f9198', 'Iron'],
+  core: ['#a8813c', 'Hydrogen turning to helium'], sh: ['#d5e6ff', 'Shock wave'], fire: ['#ffe2b0', 'Burning zones'], hb: ['#ffe2b0', 'Burning hydrogen'], heb: ['#b6e0ff', 'Burning helium'],
 };
-const layersAt = (s) => [s.conv < 0.9 && 'env', s.conv > 0.5 && s.conv < 0.9 && s.R < 2 && 'rad', s.chapter === 1 && 'mix',
+const layersAt = (s) => S.massive
+  ? [s.conv < 0.9 && 'env', s.conv >= 0.9 && 'rad', s.ash < 1 ? 'core' : 'he', s.co > 0.04 && 'co', s.ne > 0.05 && 'ne', s.si > 0.05 && 'si',
+     s.fe > 0.05 && 'fe', s.shockA > 0.1 ? 'sh' : 'fire'].filter(Boolean)
+  : [s.conv < 0.9 && 'env', s.conv > 0.5 && s.conv < 0.9 && s.R < 2 && 'rad', s.chapter === 1 && 'mix',
   s.core > 0.08 && 'he', s.co > 0.05 && 'co', s.hBurn > 0.1 && 'hb', s.heBurn > 0.2 && 'heb'].filter(Boolean);
 let layerKey = '';
+const span = (yr) => {                                  // a length of time in the unit a person would use
+  const d = yr * 365.25, n = (v, u) => (v = Math.round(v), `${v.toLocaleString('en')} ${u}${v === 1 ? '' : 's'}`);
+  return yr >= 2000 ? sig(yr).toLocaleString('en') + ' years' : yr >= 2 ? n(yr, 'year') : d >= 60 ? n(d / 30.44, 'month') : d >= 2 ? n(d, 'day')
+    : d * 24 >= 2 ? n(d * 24, 'hour') : d * 1440 >= 2 ? n(d * 1440, 'minute') : d * 86400 >= 1 ? n(d * 86400, 'second') : 'Under 1 second';
+};
+function massiveStats(s) {
+  const counting = s.t >= 16.5, dark = s.L < 1e-3;
+  $('lAge').textContent = s.fallen ? 'Since collapse' : counting ? 'Time left' : 'Age';
+  $('sAge').textContent = counting ? span(s.clock) : s.age < 0 ? 'Not yet born' : s.age.toFixed(2) + ' million yr';
+  $('sR').textContent = s.R < 1e-3 ? Math.round(s.R * 2 * 695700) + ' km' : fmt(s.R) + ' × Sun';
+  $('sL').textContent = dark ? 'None' : s.L >= 1e9 ? sig(s.L / 1e9).toLocaleString('en') + ' billion × Sun' : s.L >= 1e6 ? sig(s.L / 1e6).toLocaleString('en') + ' million × Sun' : fmt(s.L) + ' × Sun';
+  $('sT').textContent = dark ? 'None' : sig(s.teff - 273).toLocaleString('en') + ' °C';
+  $('lM').textContent = 'Mass'; $('sM').textContent = s.mass.toFixed(1) + ' Suns';
+}
 function drawText(s) {
   if (s.chapter !== shown) {
     shown = s.chapter;
-    $('chapter').textContent = Sun.CHAPTERS[shown].name; $('text').textContent = Sun.CHAPTERS[shown].text;
+    $('chapter').textContent = S.CHAPTERS[shown].name; $('text').textContent = S.CHAPTERS[shown].text;
     [...$('chapters').children].forEach((b, i) => b.classList.toggle('on', i === shown));
   }
-  const e = Sun.EVENTS.filter((v) => s.t >= v.t && s.t < v.t + 2.2).pop();
+  const e = S.EVENTS.filter((v) => s.t >= v.t && s.t < v.t + 2.2).pop();
   $('event').classList.toggle('on', !!e);
   if (e && $('event').textContent !== e.text) $('event').textContent = e.text;
   const keys = layersAt(s), key = keys.join();
   $('layers').classList.toggle('on', cut > 0.5);
   if (key !== layerKey) { layerKey = key; $('layers').innerHTML = keys.map((k) => `<li><i style="background:${LAYERS[k][0]}"></i>${LAYERS[k][1]}</li>`).join(''); }
+  if (S.massive) massiveStats(s); else {
+  $('lAge').textContent = 'Age'; $('lM').textContent = 'Mass left';
   $('sAge').textContent = s.age < 0 ? 'Not yet born' : s.age < 1 ? Math.round(s.age * 1000) + ' million yr' : s.age.toFixed(2) + ' billion yr';
   $('sR').textContent = s.R < 0.05 ? (s.R / Sun.R_EARTH).toFixed(1) + ' × Earth' : fmt(s.R) + ' × today';
   $('sL').textContent = fmt(s.L) + ' × today';
   $('sT').textContent = sig(s.teff - 273).toLocaleString('en') + ' °C';
   $('sM').textContent = Math.round(s.mass * 100) + '%';
+  }
   $('seek').value = s.t;
-  $('seek').setAttribute('aria-valuetext', `${Sun.CHAPTERS[shown].name}, ${$('sAge').textContent}`);
+  $('seek').setAttribute('aria-valuetext', `${S.CHAPTERS[shown].name}, ${$('sAge').textContent}`);
 }
 
 // ---- frame ---------------------------------------------------------------------------
 function draw() {
-  const s = Sun.at(t), px = Math.max(0.6, s.R * unit / s.view);
+  const s = S.at(t), px = Math.max(0.6, s.R * unit / s.view);
   if (gl && U) {
     const f = (n, v) => gl.uniform1f(U[n], v);
     const giant = Math.min(1, Math.max(0, Math.log10(s.R) / 2.2)), dwarf = Math.min(1, Math.max(0, -Math.log10(s.R) - 0.3));
@@ -396,10 +515,13 @@ function draw() {
     f('uPx', px * dpr); f('uUnit', unit * dpr); f('uTime', clock); f('uCut', cut);
     f('uCells', 24 - 20.5 * Math.sqrt(giant));                   // giants have a few huge cells, not millions of small ones
     f('uGrain', (1 - dwarf) * (0.45 + 0.5 * giant));
-    f('uConv', s.conv); f('uCore', s.core); f('uCO', s.co); f('uHb', s.hBurn); f('uHeb', s.heBurn);
+    f('uConv', s.conv); f('uCore', s.core || 0); f('uCO', s.co); f('uHb', S.massive ? s.burn : s.hBurn); f('uHeb', s.heBurn || 0);
     f('uFlash', s.flash); f('uNebR', s.nebR); f('uNebA', s.nebA);
     f('uGlow', (4 + 7 * Math.min(1, s.nebA + dwarf)) * dpr);
-    gl.uniform3fv(U.uCol, starColour(s.teff)); gl.uniform1fv(U.uH, s.hydrogen);
+    gl.uniform3fv(U.uCol, starColour(s.teff).map((v) => v * (s.dim ?? 1))); gl.uniform1fv(U.uH, s.hydrogen || Sun.hydrogenAt(0));
+    f('uMassive', +!!S.massive); f('uAsh', s.ash || 0); f('uShock', s.shock || 0); f('uShockA', s.shockA || 0); f('uBlast', s.blast || 0);
+    f('uDim', (s.dim ?? 1) * (s.disc ?? 1)); f('uEject', s.eject || 0); f('uPulsar', s.pulsar || 0); f('uHole', s.hole ? 2.6 * px * dpr : 0);   // the shadow is 2.6 horizons wide
+    gl.uniform1fv(U.uLay, [s.he || 0, s.co, s.ne || 0, s.si || 0, s.fe || 0]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   drawOverlay(s, px); drawText(s);
@@ -408,8 +530,9 @@ function draw() {
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   clock += playing ? dt : dt * 0.35;                  // paused: the story stops, the surface keeps simmering
-  if (playing) { t += dt; if (t >= Sun.DURATION) { t = Sun.DURATION; setPlaying(false); } }
-  const want = cutUser === null ? Sun.CHAPTERS[Sun.at(t).chapter].cut : +cutUser;
+  if (playing) { t += dt; if (t >= S.DURATION) { t = S.DURATION; setPlaying(false); } }
+  const here = S.at(t), want = here.gone ? 0 : cutUser === null ? S.CHAPTERS[here.chapter].cut : +cutUser;
+  $('cut').disabled = !!here.gone;
   cut += (want - cut) * (1 - Math.exp(-dt * 3.5));
   if (Math.abs(want - cut) < 0.002) cut = want;
   $('cut').setAttribute('aria-pressed', want > 0.5);
@@ -418,19 +541,33 @@ function frame(now) {
 }
 
 // ---- controls ---------------------------------------------------------------------------
-function setPlaying(v) { playing = v; $('play').textContent = v ? 'Pause' : t >= Sun.DURATION ? 'Replay' : 'Play'; }
-function toggle() { if (!playing && t >= Sun.DURATION) { t = 0; cutUser = null; } setPlaying(!playing); }
+function setPlaying(v) { playing = v; $('play').textContent = v ? 'Pause' : t >= S.DURATION ? 'Replay' : 'Play'; }
+function toggle() { if (!playing && t >= S.DURATION) { t = 0; cutUser = null; } setPlaying(!playing); }
 $('play').onclick = toggle;
-$('seek').max = Sun.DURATION;
-$('seek').oninput = (e) => { t = +e.target.value; setPlaying(playing && t < Sun.DURATION); };
+$('seek').oninput = (e) => { t = +e.target.value; setPlaying(playing && t < S.DURATION); };
 // The chapters open and close the cutaway themselves until the viewer takes over.
 $('cut').onclick = () => { cutUser = $('cut').getAttribute('aria-pressed') !== 'true'; };
-Sun.CHAPTERS.forEach((c) => {
+function setStory(story) {
+  S = story; shown = -1; layerKey = null; $('seek').max = S.DURATION; $('chapters').textContent = '';
+  S.CHAPTERS.forEach(addChapter);
+  $('ending').hidden = !S.massive;
+  if (S.massive) $('ending').textContent = S.ending === 'explode' ? 'Ending: explodes' : 'Ending: fails';
+  document.querySelectorAll('#pick button').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.star === 'sun') === (S === Sun)));
+}
+document.querySelectorAll('#pick button').forEach((b) => { b.onclick = () => {
+  setStory(b.dataset.star === 'sun' ? Sun : STORY.explode); t = 0; cutUser = null; setPlaying(true);
+}; });
+// Same star, other fate. Past the fork, go back to where the two part.
+$('ending').onclick = () => {
+  setStory(STORY[S.ending === 'explode' ? 'collapse' : 'explode']);
+  if (t > LifeMassive.T_FALL) { t = LifeMassive.T_FALL - 0.3; cutUser = null; setPlaying(true); }
+};
+function addChapter(c) {
   const b = document.createElement('button');
   b.textContent = c.short || c.name; b.title = c.name; b.setAttribute('aria-label', c.name); b.style.flexGrow = c.end - c.t;
   b.onclick = () => { t = c.t; setPlaying(true); };
   $('chapters').appendChild(b);
-});
+}
 let resume = false;
 $('about').onclick = () => { resume = playing; setPlaying(false); $('help').showModal(); };
 $('help').addEventListener('close', () => { if (resume) setPlaying(true); });
@@ -440,8 +577,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Space' && !/BUTTON|A/.test(e.target.tagName) && !$('help').open) { e.preventDefault(); toggle(); }
 });
 addEventListener('resize', resize);
-setPlaying(playing); drawText(Sun.at(t)); resize();
-if (!gl) { $('event').textContent = ''; $('title').textContent = 'The life of the Sun: this page needs WebGL2 to draw the star'; }
+setStory(S); setPlaying(playing); drawText(S.at(t)); resize();
+if (!gl) { $('event').textContent = ''; $('title').textContent = 'The life of a star: this page needs WebGL2 to draw the star'; }
 requestAnimationFrame(frame);
 </script>
 </html>
