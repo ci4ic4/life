@@ -11,7 +11,7 @@ Four families, and the distinction matters when you pick a pattern to copy:
 1. **Cellular automata on a torus** — `life-torus`, `life-stochastic`, `life-evolve`. Conway variants, Three.js + WebGL, GPU-accelerated.
 2. **Agent simulations** — `life-ecology` (predator/prey), `life-conveyor` (factory assembly). Not CA. No B/S rules, no torus mesh in the conveyor's case.
 3. **A partial Rust rewrite** in `crates/` — all of family 1, plus `life-ecology` from family 2. `life-conveyor` has no port.
-4. **Not life at all** — `life-star` (stellar evolution), `life-cube` (eigencube: the Rubik's cube as rotation matrices). Pure core + page, no grid.
+4. **Not life at all** — `life-star` (stellar evolution), `life-sun` (whole star lives as a story), `life-cube` (eigencube: the Rubik's cube as rotation matrices). Pure core + page, no grid.
 
 The HTML files are siblings, not a component tree. They share *concepts* and deliberately copy code rather than importing it.
 
@@ -25,6 +25,9 @@ Newer simulations separate pure simulation math from the page:
 | `life-ecology-core.js` | `life-ecology.html` | `life-ecology-core.test.js` |
 | `life-conveyor-core.js` | `life-conveyor.html` | `life-conveyor-core.test.js` |
 | `life-star-core.js` | `life-star.html` | `life-star-core.test.js` |
+| `life-sun-core.js` | `life-sun.html` | `life-sun-core.test.js` |
+| `life-massive-core.js` | `life-sun.html` | `life-massive-core.test.js` |
+| `life-race-core.js` | `life-sun.html` | `life-race-core.test.js` |
 | `life-cube-core.js` | `life-cube.html` | `life-cube-core.test.js` |
 | `life-woodland-core.js` | `life-woodland.html` | `life-woodland-core.test.js` |
 
@@ -54,6 +57,7 @@ No `package.json`, no lint config. `node --test` auto-discovers `*.test.js`.
 - `life-ecology.html` + `-core.js` — squirrels and pine martens on a torus of trees. Contact-process prey growth + conserved WaTor-style predation. CPU only.
 - `life-conveyor.html` + `-core.js` — workers assembling products from parts on parallel belts. Ported from a Python interview assignment (`~/source/cl01`). 2D canvas, no Three.js, no CDN dependency.
 - `life-star.html` + `-core.js` — four stars (0.5–25 M☉) on one clock: Lane-Emden structure, pp and CNO burning, adaptive timesteps. 2D canvas cross-section plus HR track, no Three.js.
+- `life-sun.html` — birth-to-remnant stories of the Sun, 12 and 25 M☉, plus a race on one clock. Keyframed from published models, not simulated; `life-star-core.js` stops at the end of the main sequence. Raw WebGL2 shader, no Three.js. `life-sun-core.js` holds the shared timeline code, `life-massive-core.js` the two big stars, `life-race-core.js` the race; load them in that order. Deep link: `#star=sun|12|25|25-fails|race&t=SECONDS` opens paused.
 - `life-cube.html` + `-core.js` — port of github.com/smolkaj/eigencube. 26 cubelets as interned 3×3 integer rotation matrices; Rodrigues `M(v,θ)` gives both the quarter turns and the animation frames. The solver runs in a Blob Worker built from `LifeCube.factory.toString()`, so it works from `file://`. Fixes eigencube.py's move labels (its "clockwise" R, D, B are R′, D′, B′). The test's parity fixture holds states scrambled by eigencube.py itself.
 - `life-woodland.html` + `-core.js` — a 3D woodland view of `life-ecology`, on the unchanged `life-ecology-core.js`. The core never changes the rules: it infers births, hunts and deaths by comparing boards, using a copy of the engine's `prio()`, and holds copies of the seeding and release code in `life-ecology.html`. Seeds must replay exactly as there; the test runs that page's own code to check, so renaming its functions fails it. Three.js as an ES module from jsDelivr. Read `docs/life-woodland-handover.md` before changing it.
 - `life-gpu.js` — browser-only `LifeGPU.create(renderer, cfg)`: shared WebGL2 harness (ping-pong compute + colour pass into a render target, on-demand readback). Each sim supplies its own rule/colour fragment shaders and CPU↔texture packing callbacks. **Used by the three CA sims only** — ecology and conveyor are CPU. Each has a boot-time `gpuSelfTest()` asserting the GPU step matches the CPU reference exactly (evolve/torus directly; stochastic at the deterministic limit σ→0). GPU caps grids at 2048², CPU fallback at 300². `life-torus` reads back every generation because loop detection needs the exact state; the other two throttle.
